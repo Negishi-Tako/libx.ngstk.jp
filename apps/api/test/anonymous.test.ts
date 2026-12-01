@@ -5,7 +5,11 @@ import { flowCookie, loginOptions, register, registerOptions } from "./helpers/a
 import { SoftAuthenticator } from "./helpers/authenticator";
 import { clearDatabase, countRows, db } from "./helpers/db";
 import { PUBLIC_ROUTES } from "./helpers/routes";
-import { call } from "./helpers/worker";
+import { call, indexAssets } from "./helpers/worker";
+
+// HTML を返す経路は ASSETS の index.html を使う。本物のアセット（apps/web/dist）はビルド前には
+// 無いので、差し替える（CI の test ジョブはビルドしない）
+const page = (path: string) => call(path, { env: { ASSETS: indexAssets() } });
 
 beforeEach(clearDatabase);
 
@@ -120,10 +124,10 @@ async function anonymousCalls(
 		],
 		["POST /auth/logout（未ログイン）", () => call("/api/v1/auth/logout", { method: "POST" })],
 		["GET /me（未ログイン）", () => call("/api/v1/me")],
-		["GET /（静的ページ）", () => call("/")],
+		["GET /（静的ページ）", () => page("/")],
 		["GET /api/v1/nope", () => call("/api/v1/nope")],
 		// 公開系の全ルート（/healthz、/readyz、/api/v1/public/*、/users/*、/embed/*）
-		...PUBLIC_ROUTES.map((route): AnonymousCall => [`GET ${route.path}`, () => call(route.path)]),
+		...PUBLIC_ROUTES.map((route): AnonymousCall => [`GET ${route.path}`, () => page(route.path)]),
 		[
 			"GET /api/v1/public/users/{存在するユーザー}",
 			() => call(`/api/v1/public/users/${victim.username}`),
@@ -132,7 +136,7 @@ async function anonymousCalls(
 			"GET /api/v1/public/users/{存在するユーザー}/readings",
 			() => call(`/api/v1/public/users/${victim.username}/readings`),
 		],
-		["GET /users/{存在するユーザー}", () => call(`/users/${victim.username}`)],
+		["GET /users/{存在するユーザー}", () => page(`/users/${victim.username}`)],
 		["GET /embed/users/{存在するユーザー}", () => call(`/embed/users/${victim.username}`)],
 	];
 }
