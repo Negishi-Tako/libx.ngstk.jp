@@ -3,8 +3,12 @@
  * ビルド成果物の検査（quality.md 3.4）。`npm run build` の後に実行する。
  *
  * `--release`（または環境変数 LIBX_RELEASE=1）は本番に出すビルド用。オーナーが決める値の
- * プレースホルダ（D1 の ID、Turnstile のサイトキー、規約の運営者名・連絡先）が1つでも
- * 未置換なら失敗する。付けない場合（PR の CI など）は警告だけ出す。
+ * プレースホルダ（規約の運営者名・連絡先など）が1つでも未置換なら失敗する。付けない場合
+ * （PR の CI など）は警告だけ出す。
+ *
+ * D1 の ID と Turnstile のサイトキーは、リポジトリに載せない（オーナーの方針）。ここでは
+ * 「載っていないこと」を確かめる。本番の値は、デプロイジョブが成果物に差し込み、差し込んだ後の
+ * 検査もそこで行う（scripts/prepare-deploy.ts）。
  */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -16,6 +20,7 @@ import { listFiles } from "./lib/files";
 import { parseJsonc } from "./lib/jsonc";
 import { contentVersion, legalVersion, renderLegalPage } from "./lib/legal";
 import { fromRoot, ROOT } from "./lib/paths";
+import { D1_PLACEHOLDER } from "./prepare-deploy.ts";
 
 const release = process.argv.includes("--release") || process.env.LIBX_RELEASE === "1";
 
@@ -49,6 +54,7 @@ interface WranglerConfig {
 	preview_urls?: unknown;
 	define?: Record<string, unknown>;
 	vars?: Record<string, unknown>;
+	secrets?: { required?: unknown };
 	assets?: { run_worker_first?: unknown; directory?: unknown; not_found_handling?: unknown };
 	d1_databases?: Array<{ binding?: unknown; database_id?: unknown; migrations_dir?: unknown }>;
 }
@@ -160,6 +166,25 @@ check("production の Turnstile の期待値", () => {
 	}
 	if (config.vars?.TURNSTILE_EXPECTED_ACTION !== "register") {
 		return 'vars.TURNSTILE_EXPECTED_ACTION が "register" ではありません';
+	}
+	return undefined;
+});
+
+check("本番の D1 の ID と Turnstile のサイトキーがリポジトリに載っていない", () => {
+	// どちらも、デプロイジョブが GitHub のシークレットから差し込む（scripts/prepare-deploy.ts）
+	const databases = config.d1_databases ?? [];
+	if (databases.length !== 1 || databases[0]?.binding !== "DB") {
+		return "トップレベルの d1_databases が、DB の1件だけではありません";
+	}
+	if (databases[0]?.database_id !== D1_PLACEHOLDER) {
+		return `d1_databases[0].database_id が ${D1_PLACEHOLDER} ではありません（本番の ID は GitHub のシークレット D1_DATABASE_ID に置き、ここには書かない）`;
+	}
+	if (config.vars && "TURNSTILE_SITE_KEY" in config.vars) {
+		return "トップレベルの vars に TURNSTILE_SITE_KEY があります（本番のサイトキーは Workers Secret。vars に同じ名前を置くと衝突する）";
+	}
+	const required = config.secrets?.required;
+	if (!Array.isArray(required) || !required.includes("TURNSTILE_SITE_KEY")) {
+		return "secrets.required に TURNSTILE_SITE_KEY がありません（渡し忘れたデプロイを wrangler に止めさせる）";
 	}
 	return undefined;
 });
@@ -282,12 +307,11 @@ check("HTML を返す経路がすべて Worker を通る設定", () => {
 // プレースホルダ（オーナーが決める値）。--release のときだけ失敗にする
 {
 	const placeholders: string[] = [];
-	const configText = read(WRANGLER_CONFIG);
-	// コメントを除いた設定値の中の REPLACE_WITH_...
+	// コメントを除いた設定値の中の REPLACE_WITH_...。D1 の ID のプレースホルダだけは、
+	// リポジトリとビルドの成果物に残っているのが正しい（デプロイジョブが差し込む）
 	for (const match of JSON.stringify(config).matchAll(/REPLACE_WITH_[A-Z0-9_]+/g)) {
-		placeholders.push(`apps/api/wrangler.jsonc: ${match[0]}`);
+		if (match[0] !== D1_PLACEHOLDER) placeholders.push(`apps/api/wrangler.jsonc: ${match[0]}`);
 	}
-	if (!configText.includes("REPLACE_WITH_") && placeholders.length > 0) placeholders.length = 0;
 	const braces = /\{\{[A-Z0-9_]+\}\}/g;
 	const textFiles = [
 		...listFiles(fromRoot("docs/legal")),

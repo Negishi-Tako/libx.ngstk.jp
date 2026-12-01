@@ -56,6 +56,9 @@ describe("環境の検査", () => {
 		["ALLOWED_ORIGIN が空", { ALLOWED_ORIGIN: "" }],
 		["RP_ID が無い", { RP_ID: undefined }],
 		["TURNSTILE_EXPECTED_HOSTNAME が空", { TURNSTILE_EXPECTED_HOSTNAME: "" }],
+		// production では Workers Secret。登録し忘れ（未設定）のまま動かさない
+		["TURNSTILE_SITE_KEY が無い", { TURNSTILE_SITE_KEY: undefined }],
+		["TURNSTILE_SITE_KEY が空", { TURNSTILE_SITE_KEY: "" }],
 	])("[SEC-21] %s なら、すべてのリクエストが 500", async (_label, overrides) => {
 		for (const path of ["/", "/healthz", "/api/v1/me", "/api/v1/public/users/test_x"]) {
 			const response = await call(path, { env: overrides as unknown as Partial<Bindings> });

@@ -25,8 +25,9 @@
 		{
 			"binding": "DB",
 			"database_name": "libx-prod",
-			// オーナーが D1 を作成した後に置き換える。未置換だとリリース用の検査が失敗する
-			// （npm run verify:build -- --release）
+			// 本番の ID はリポジトリに載せない（オーナーの方針）。GitHub の Environment「production」の
+			// シークレット D1_DATABASE_ID を、デプロイジョブが成果物のこの値に差し込む
+			// （scripts/prepare-deploy.ts）。ここを実際の ID に書き換えると verify:build が失敗する
 			"database_id": "REPLACE_WITH_D1_DATABASE_ID",
 			"migrations_dir": "migrations"
 		}
@@ -45,14 +46,17 @@
 	"triggers": { "crons": ["17 18 * * *"] },
 	// スタブを production のバンドルから除去するためのビルド時定数（architecture.md 11.1）
 	"define": { "__LIBX_STUBS__": "false" },
-	// 非機密の設定だけを置く。シークレット（FLOW_SIGNING_KEY、IP_HASH_KEY、TURNSTILE_SECRET）は Workers Secret
+	// Workers Secret として持つ値のうち、デプロイのたびに渡すもの。TURNSTILE_SITE_KEY はリポジトリに
+	// 載せない（オーナーの方針。値そのものはブラウザに配る公開値）。デプロイジョブが
+	// `wrangler deploy --secrets-file` で渡す。渡さずにデプロイすると、wrangler が失敗させる
+	"secrets": { "required": ["TURNSTILE_SITE_KEY"] },
+	// リポジトリに載せてよい設定だけを置く。FLOW_SIGNING_KEY、IP_HASH_KEY、TURNSTILE_SECRET、
+	// TURNSTILE_SITE_KEY は Workers Secret（同じ名前を vars に置くと衝突する）
 	"vars": {
 		"ENVIRONMENT": "production",
 		"RP_ID": "libx.ngstk.jp",
 		"RP_NAME": "libx",
 		"ALLOWED_ORIGIN": "https://libx.ngstk.jp",
-		// オーナーが Turnstile ウィジェットを作成した後に置き換える（未置換だとリリース用の検査が失敗する）
-		"TURNSTILE_SITE_KEY": "REPLACE_WITH_TURNSTILE_SITE_KEY",
 		"TURNSTILE_EXPECTED_HOSTNAME": "libx.ngstk.jp",
 		"TURNSTILE_EXPECTED_ACTION": "register",
 		"COVER_IMAGE_HOSTS": "cover.openbd.jp"

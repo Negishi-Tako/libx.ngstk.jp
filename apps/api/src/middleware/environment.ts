@@ -19,7 +19,13 @@ export function findConfigurationProblem(env: Bindings): string | null {
 	if (typeof env.TURNSTILE_SECRET !== "string" || env.TURNSTILE_SECRET.length === 0) {
 		return "missing_TURNSTILE_SECRET";
 	}
-	for (const name of ["RP_ID", "ALLOWED_ORIGIN", "TURNSTILE_EXPECTED_HOSTNAME"] as const) {
+	for (const name of [
+		"RP_ID",
+		"ALLOWED_ORIGIN",
+		"TURNSTILE_EXPECTED_HOSTNAME",
+		// production では Workers Secret。登録し忘れたまま動かさない（登録画面が動かない）
+		"TURNSTILE_SITE_KEY",
+	] as const) {
 		const value: unknown = env[name];
 		if (typeof value !== "string" || value.length === 0) return `missing_${name}`;
 	}

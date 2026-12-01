@@ -7,7 +7,10 @@ name: Deploy
 #   アーティファクトは同じ実行のものだけを使う）
 # - デプロイジョブ（CLOUDFLARE_API_TOKEN を持つ）では、プロジェクトの依存のインストールもビルドもしない。
 #   deploy/ でだけ npm ci --ignore-scripts を実行し、wrangler だけを使う。キャッシュを復元しない
-# - 順序: Time Travel の復元点を記録 → マイグレーション適用 → デプロイ → スモークテスト
+# - 本番の D1 の ID と Turnstile のサイトキーは、リポジトリにもビルドの成果物にも入れない。
+#   Environment "production" のシークレット（D1_DATABASE_ID、TURNSTILE_SITE_KEY）を、デプロイジョブが
+#   wrangler を実行する前に差し込む（scripts/prepare-deploy.ts）。build ジョブはシークレットを使わない
+# - 順序: 本番の値の差し込みと検査 → Time Travel の復元点を記録 → マイグレーション適用 → デプロイ → スモークテスト
 # - Environment "production" は、Required reviewers（オーナー）と Deployment branches = main のみ（docs/runbook.md）
 on:
   push:
@@ -42,8 +45,9 @@ jobs:
       - run: npm run test
       - run: npm run test:workers
       - run: npm run build
-      # 本番に出すビルド: オーナーが決める値のプレースホルダ（D1 の ID、Turnstile のサイトキー、
-      # 規約の運営者名・連絡先など）が1つでも未置換なら失敗する
+      # 本番に出すビルド: オーナーが決める値のプレースホルダ（規約の運営者名・連絡先など）が
+      # 1つでも未置換なら失敗する。D1 の ID と Turnstile のサイトキーは、ここでは求めない
+      # （リポジトリに載っていないことを確かめる。差し込みと、その後の検査は deploy ジョブ）
       - run: npm run verify:build -- --release
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -65,7 +69,8 @@ jobs:
     # オーナーの承認が出るまでここで止まる
     environment: production
     # CLOUDFLARE_API_TOKEN は、wrangler を呼ぶステップ（復元点の記録、マイグレーション、デプロイ、
-    # ロールバック）の env にだけ渡す。成果物の取得、wrangler のインストール、スモークテストには渡さない
+    # ロールバック）の env にだけ渡す。成果物の取得、wrangler のインストール、スモークテストには渡さない。
+    # D1_DATABASE_ID と TURNSTILE_SITE_KEY は、差し込みのステップにだけ渡す
     env:
       WRANGLER: ../../deploy/node_modules/.bin/wrangler
       CI: "true"
@@ -87,16 +92,30 @@ jobs:
         working-directory: deploy
         run: npm ci --ignore-scripts
 
+      # wrangler を実行する前に行う。成果物の wrangler.jsonc に D1 の ID を差し込み、サイトキーを
+      # `wrangler deploy --secrets-file` 用のファイルに書き出し、差し込み後の設定を検査する
+      # （プレースホルダが残っていないこと、など）。未設定や形式の違い（UUID でない、など）は、
+      # 値を含まないメッセージで失敗する。値はログに出さない（GitHub もシークレットの値を伏せる）
+      - name: 本番の値の差し込みと検査（D1 の ID、Turnstile のサイトキー）
+        env:
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+          TURNSTILE_SITE_KEY: ${{ secrets.TURNSTILE_SITE_KEY }}
+        run: node scripts/prepare-deploy.ts --config apps/api/wrangler.jsonc --secrets-file "$RUNNER_TEMP/libx-secrets.json"
+
       - name: Time Travel の復元点を記録
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         working-directory: apps/api
+        # 出力に UUID の形の値（D1 の ID など）が含まれていても、Summary に残さない
+        # （復元点のブックマークは UUID の形ではないので、そのまま残る）
         run: |
+          set -o pipefail
           {
             echo "### D1 Time Travel の復元点（マイグレーション適用前）"
             echo '```'
-            "$WRANGLER" d1 time-travel info libx-prod --json
+            "$WRANGLER" d1 time-travel info libx-prod --json \
+              | sed -E 's/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/(伏せた ID)/g'
             echo '```'
             echo "復元する場合: docs/runbook.md の「DB の復元」"
           } | tee -a "$GITHUB_STEP_SUMMARY"
@@ -114,7 +133,12 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         working-directory: apps/api
-        run: '"$WRANGLER" deploy dist/index.js --no-bundle --env=""'
+        # サイトキーは Workers Secret として、このデプロイと一緒に送る（既存のシークレットは消えない）
+        run: '"$WRANGLER" deploy dist/index.js --no-bundle --env="" --secrets-file "$RUNNER_TEMP/libx-secrets.json"'
+
+      - name: シークレット用のファイルを消す
+        if: ${{ always() }}
+        run: rm -f "$RUNNER_TEMP/libx-secrets.json"
 
       - name: スモークテスト
         env:

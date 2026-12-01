@@ -172,7 +172,8 @@ Worker を本物のランタイムで動かし、マイグレーションを適�
 | 公開エンドポイントの無効化 | `wrangler.jsonc` に `"workers_dev": false` と `"preview_urls": false` がある（review M-01） |
 | HTML の経路 | `assets.run_worker_first` が `["/*", "!/assets/*"]`、`assets.not_found_handling` が `"none"`（SPA フォールバックを Static Assets に任せない） |
 | OGP の書き換え先 | `dist/index.html` に、Worker が `content` を書き換える meta（description、robots、og:type、og:title、og:description、og:url、og:image、twitter:card）と `<title>` がある。`dist/assets/embed.css` がある |
-| オーナーが決める値 | `wrangler.jsonc` の `REPLACE_WITH_...`（D1 の ID、Turnstile のサイトキー）が未置換なら、`--release` を付けたときに失敗（付けないときは警告） |
+| オーナーが決める値 | 規約・ポリシーのプレースホルダ（`{{...}}`）と、`wrangler.jsonc` の `REPLACE_WITH_...`（D1 の ID を除く）が未置換なら、`--release` を付けたときに失敗（付けないときは警告） |
+| リポジトリに載せない値 | 本番の D1 の ID と Turnstile のサイトキーが `wrangler.jsonc` に**書かれていない**こと: `d1_databases[0].database_id` がプレースホルダ `REPLACE_WITH_D1_DATABASE_ID` のまま、トップレベルの `vars` に `TURNSTILE_SITE_KEY` が無い、`secrets.required` に `TURNSTILE_SITE_KEY` がある（`--release` の有無によらず失敗）。本番の値の差し込みと、差し込んだ後の検査（プレースホルダが残っていないこと）は、デプロイジョブで行う（6.1） |
 | サイズ | Worker のバンドルサイズと、Web の初期 JS の gzip サイズを出力（200KB 超で警告） |
 
 ### 3.5 ブラウザ E2E（Playwright）
@@ -214,6 +215,7 @@ PR と main への push で実行。サードパーティ Action はコミット
 | `check` | `npm run check` | ○ |
 | `test` | `npm run test`（`check:sec-tests` を含む）+ `npm run test:workers` | ○ |
 | `build` | `npm run build` + `npm run verify:build`。成果物（`apps/web/dist`、Worker のバンドル、`migrations/`、`wrangler.jsonc`）をアーティファクトとして保存 | ○ |
+| `deploy-check` | デプロイジョブの手順を、本番に触れない範囲で確かめる（シークレット無し）: `scripts/prepare-deploy.ts` が値なしでは失敗すること → 実在しない値での差し込みと検査 → `deploy/` の wrangler だけで、マイグレーションをローカルの D1 に適用 → ビルド済みのバンドルを `--no-bundle --secrets-file --dry-run` で送れること（バンドルが1バイトも変わらない、サイトキーが値を伏せたバインディングとして渡る） | ○ |
 | `e2e` | `build` の成果物で `npm run e2e` | ○ |
 | `security` | `npm audit --omit=dev --audit-level=high`、gitleaks（履歴全体）、マイグレーションの検査（既存ファイルの変更禁止、連番）、**ロックファイルの検査**（`package-lock.json` と `deploy/package-lock.json` の `resolved` がすべて `https://registry.npmjs.org/` で始まること。外部 PR がロックファイルで別の配布元を指すのを防ぐ）、ライセンス一覧の出力 | ○ |
 | `codeql` | CodeQL（JavaScript/TypeScript）。週次 + PR | 任意 |
@@ -252,7 +254,8 @@ flowchart LR
   PR[PR] -->|必須チェック成功 + squash| M[main]
   M --> B[build ジョブ<br/>シークレット無し。成果物を保存]
   B --> G{Environment production<br/>オーナーの承認}
-  G --> D0[deploy ジョブ: Time Travel の復元点を記録]
+  G --> DP[deploy ジョブ: 本番の値の差し込みと検査<br/>D1 の ID、Turnstile のサイトキー]
+  DP --> D0[Time Travel の復元点を記録]
   D0 --> D1[D1 マイグレーション適用]
   D1 --> D2[wrangler deploy（ビルド済み成果物）]
   D2 --> D3[スモークテスト]
@@ -262,6 +265,13 @@ flowchart LR
 - main への push でデプロイ用ワークフローが始まり、**GitHub Environment `production` の承認待ち**で止まる。オーナーが承認すると本番に出る。
 - **ビルドとデプロイは、`push`（main）で起動する同じワークフローの実行内のジョブ**として書く（review R2-06）。`workflow_run` で別のワークフローの成果物を取り込まない（PR のビルドが作った成果物が混ざるのを防ぐ）。アーティファクトは同じ実行のものだけを取得する。**デプロイジョブではキャッシュを復元しない。**
 - **デプロイジョブを最小にする。** `CLOUDFLARE_API_TOKEN` を持つジョブでは、プロジェクトの依存のインストールもビルドも行わない。`build` ジョブの成果物を受け取り、マイグレーションの適用とデプロイ（ビルド済みバンドルをそのまま送る）だけを実行する。
+- **本番の D1 の ID と Turnstile のサイトキーは、リポジトリにもビルドの成果物にも入れない**（オーナーの決定。2026-12-01）。GitHub Environment `production` のシークレット `D1_DATABASE_ID` と `TURNSTILE_SITE_KEY` に置き、デプロイジョブが、wrangler を実行する前に `node scripts/prepare-deploy.ts` で差し込む。
+  - D1 の ID: 成果物の `wrangler.jsonc` のプレースホルダを置き換える。未設定・UUID でない値は、値を含まないメッセージで失敗する。
+  - サイトキー: `wrangler deploy --secrets-file` に渡すファイルに書き出し、Workers Secret としてデプロイと一緒に送る（コードは `env.TURNSTILE_SITE_KEY` を読むだけで、var か secret かを区別しない）。トップレベルの `vars` には置かない（同じ名前の var と secret は衝突する）。未設定・公式テスト用キーは失敗する。
+  - 差し込んだ後の検査（プレースホルダが残っていない、`database_id` が UUID、`vars` にサイトキーが無い）も同じスクリプトが行う。`build` ジョブの `verify:build -- --release` は、この2つを求めない（3.4）。
+  - 値はログに出さない（スクリプトは値を出力しない。Time Travel の出力は UUID の形の値を伏せてから Summary に書く）。この2つのシークレットは、差し込みのステップにだけ渡す。
+  - **この2つは機密の値ではない。** サイトキーはブラウザに配る公開値で、D1 の ID は単体ではアクセスに使えない。シークレットに置くのは「リポジトリに載せない」という方針のためで、機密性の境界として当てにしない（architecture.md 11.2）。
+  - サイトキーを手で `wrangler secret put` する方式にしなかった理由: (1) デプロイのたびに同じ経路で渡すので、初回デプロイ（Worker がまだ無い）でも、登録し忘れでも、サイトキーの無い Worker が動かない（`secrets.required` に入れてあり、渡さない `wrangler deploy` は wrangler が失敗させる）。(2) 値の形式を、デプロイの前に機械的に検査できる。(3) `deploy-check` が同じ手順を `--dry-run` まで毎回確かめられる。実際のアップロード（`--secrets-file` で送った値が Workers Secret として保存されること、既存の3つのシークレットが残ること）は本番でしか確かめられない【未確認。verified-facts.md 44】。
 - **デプロイ用の道具は `deploy/package.json` と `deploy/package-lock.json` に分ける**（wrangler だけを完全一致で固定）。デプロイジョブは `deploy/` でだけ `npm ci --ignore-scripts` を実行する。完全性はロックファイルのハッシュで担保する。
 - ビルド済みバンドルを wrangler に渡す具体的なオプションは M8 で公式ドキュメントを確認して決める【未確認】。
 - この構成でも、CI のトークンが漏れれば本番を改ざんできる。承認ゲートは「意図しないデプロイ」を防ぐもので、侵害された CI への防御ではない（architecture.md 14章の受容リスク3）。

@@ -56,7 +56,8 @@ deploy                         デプロイジョブ専用（wrangler だけを�
 - アプリのコード（`apps/api/src`、`apps/web/src`）に、テストのためだけの分岐を入れない。テストの前提状態は、テストコードから D1 に行を直接 INSERT して作る（`apps/api/test/helpers/fixtures.ts`）。
 - 依存パッケージは完全一致のバージョンで固定する。
 - 適用済みのマイグレーション（`apps/api/migrations/*.sql`）は変更しない。
-- 本番の設定のうち、オーナーが決める値（D1 の ID、Turnstile のサイトキー、規約の運営者名と連絡先）はプレースホルダになっている。未置換のままでは `npm run verify:build -- --release` が失敗する。
+- 規約の運営者名と連絡先など、オーナーが決める値はプレースホルダになっている。未置換のままでは `npm run verify:build -- --release` が失敗する。
+- 本番の D1 の ID と Turnstile のサイトキーは、リポジトリに載せない（`apps/api/wrangler.jsonc` に書かない。`verify:build` が検査する）。GitHub の Environment `production` のシークレットに置き、デプロイジョブが差し込む（`scripts/prepare-deploy.ts`、[docs/runbook.md](docs/runbook.md) 1.3）。
 
 ### npm のレジストリにミラーを使っている場合
 

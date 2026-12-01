@@ -85,7 +85,8 @@ jobs:
           retention-days: 7
 
   # デプロイ用ワークフロー（deploy.yml）の手順を、本番に触れない範囲で確かめる:
-  # deploy/ の wrangler だけで、ビルド済みのバンドルを --dry-run でデプロイし、マイグレーションをローカルの D1 に適用する
+  # 本番の値の差し込み（ここでは実在しない値）→ deploy/ の wrangler だけで、マイグレーションをローカルの D1 に適用し、
+  # ビルド済みのバンドルを --dry-run でデプロイする。シークレットは使わない
   deploy-check:
     if: ${{ github.event_name != 'schedule' }}
     needs: build
@@ -107,14 +108,33 @@ jobs:
           path: apps
       - working-directory: deploy
         run: npm ci --ignore-scripts
+      # deploy.yml と同じスクリプトを、実在しない値で動かす（本番の値はここには無い）
+      - name: 値が無ければ差し込みが失敗すること
+        run: |
+          cp apps/api/wrangler.jsonc "$RUNNER_TEMP/wrangler.before.jsonc"
+          if node scripts/prepare-deploy.ts --config apps/api/wrangler.jsonc --secrets-file "$RUNNER_TEMP/libx-secrets.json"; then
+            echo "値が無いのに成功しました" >&2
+            exit 1
+          fi
+          cmp apps/api/wrangler.jsonc "$RUNNER_TEMP/wrangler.before.jsonc"
+          test ! -e "$RUNNER_TEMP/libx-secrets.json"
+      - name: 差し込みと検査（実在しない値）
+        env:
+          D1_DATABASE_ID: 1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed
+          TURNSTILE_SITE_KEY: 0x4AAAAAAAexampleSiteKey_0
+        run: node scripts/prepare-deploy.ts --config apps/api/wrangler.jsonc --secrets-file "$RUNNER_TEMP/libx-secrets.json"
       - name: マイグレーションをローカルの D1 に適用
         working-directory: apps/api
         run: '"$WRANGLER" d1 migrations apply libx-prod --local --env="" --persist-to "$RUNNER_TEMP/d1"'
       - name: ビルド済みのバンドルをそのまま送れること（--dry-run）
         working-directory: apps/api
         run: |
-          "$WRANGLER" deploy dist/index.js --no-bundle --env="" --dry-run --outdir "$RUNNER_TEMP/out"
+          set -o pipefail
+          "$WRANGLER" deploy dist/index.js --no-bundle --env="" --secrets-file "$RUNNER_TEMP/libx-secrets.json" \
+            --dry-run --outdir "$RUNNER_TEMP/out" | tee "$RUNNER_TEMP/dry-run.log"
           cmp dist/index.js "$RUNNER_TEMP/out/index.js"
+          # サイトキーが、値を伏せたバインディングとして渡っていること
+          grep -F 'env.TURNSTILE_SITE_KEY ("(hidden)")' "$RUNNER_TEMP/dry-run.log"
 
   e2e:
     if: ${{ github.event_name != 'schedule' }}

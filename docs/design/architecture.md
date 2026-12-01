@@ -463,7 +463,7 @@ Turnstile の検証規則（review R2-04）:
 - **`workers.dev` とバージョン URL を無効化する（review M-01）。** `wrangler.jsonc` に `"workers_dev": false` と `"preview_urls": false` を明示する。`workers_dev` は設定しないと再デプロイで有効に戻り【確認済 R】、`preview_urls` は省略すると既存の設定が残る【確認済 N14】。リリース時に `*.workers.dev` へ到達できないことを確認する。
 - local では外部サービス（openBD、NDL、Turnstile）をスタブに差し替えられる。規則は次のとおり（review R2-05）。
   1. スタブを有効にする条件は**肯定形**: `env.ENVIRONMENT === "local" && env.EXTERNAL_STUBS === "1"` のときだけ。それ以外の組み合わせでは本物の実装を使う。
-  2. `ENVIRONMENT` が `local` と `production` のどちらでもない（未設定・綴り違いを含む）場合、Worker はすべてのリクエストに `500` を返す。シークレット（`FLOW_SIGNING_KEY`、`IP_HASH_KEY`、`TURNSTILE_SECRET`）や RP ID・許可オリジンが欠けている場合、2つの鍵が同じ値の場合も同じ。
+  2. `ENVIRONMENT` が `local` と `production` のどちらでもない（未設定・綴り違いを含む）場合、Worker はすべてのリクエストに `500` を返す。シークレット（`FLOW_SIGNING_KEY`、`IP_HASH_KEY`、`TURNSTILE_SECRET`）や RP ID・許可オリジン・Turnstile のサイトキーが欠けている場合、2つの鍵が同じ値の場合も同じ。
   3. スタブのモジュールは production のバンドルに含めない。ビルド時定数（`__LIBX_STUBS__`、production ビルドでは `false`）で分岐し、tree-shaking で除去する。差し替えは `apps/api/src/external/resolve.ts` の1か所で行う（エントリの `index.ts` は default 以外を export できないため。verified-facts.md 9）。スタブのコードには目印文字列 `__LIBX_STUB_MARKER__` を入れ、`verify:build` が production 用バンドルにそれが**無い**ことを検査する。
   4. **アプリのルートとミドルウェアに、テスト用にログイン状態を作る分岐（特定ヘッダでログイン扱いにする等）を入れない。** テストでのセッションは、テストコードから D1 にセッション行を直接 INSERT して用意する。
   5. テスト用のソフトウェア認証器は `apps/api/test/` に置き、`src/` から import しない。
@@ -476,10 +476,12 @@ Turnstile の検証規則（review R2-04）:
 | `FLOW_SIGNING_KEY` | Workers Secret | 認証フロー Cookie の HMAC 鍵（32バイト乱数）。**この用途にだけ使う。** 漏れても、パスキー認証は認証器の署名が必要なので迂回できない。影響は登録時の Turnstile の迂回（登録は IP あたり 5件/日で抑えられる）と使い切り検査の弱体化に留まる |
 | `IP_HASH_KEY` | Workers Secret | `usage_counters` に入れる IP の日替わり HMAC の鍵（32バイト乱数）。`FLOW_SIGNING_KEY` と共用しない（review R2-08） |
 | `TURNSTILE_SECRET` | Workers Secret | |
+| `TURNSTILE_SITE_KEY`（production） | Workers Secret。値の原本は GitHub Environment `production` のシークレット `TURNSTILE_SITE_KEY` で、デプロイジョブがデプロイのたびに送る（`wrangler deploy --secrets-file`。quality.md 6.1） | **機密の値ではない**（登録画面を開いたブラウザに `GET /api/v1/auth/config` で配る公開値）。Secret に置くのは、本番の値をリポジトリに載せないというオーナーの方針のため（2026-12-01）。コードは `env.TURNSTILE_SITE_KEY` を読むだけで、置き場所を区別しない。未設定なら Worker はすべてのリクエストに `500` を返す（11.1） |
+| `D1_DATABASE_ID` | GitHub Environment `production` のシークレット。デプロイジョブが、成果物の `wrangler.jsonc` に差し込む（quality.md 6.1）。Worker には渡らない（D1 のバインディングになる） | **機密の値ではない**（ID だけでは D1 にアクセスできない。API トークンかログインが要る）。上と同じ方針で、リポジトリには載せない。`wrangler.jsonc` はプレースホルダのまま |
 | `CLOUDFLARE_API_TOKEN` | GitHub Environment `production`（承認必須、配備できるブランチは `main` のみ）のシークレット | Workers は**対象の Worker 1つに絞った権限**【確認済 R】、D1 は編集権限。**有効期限つき**で発行し、更新手順を runbook に書く（review R2-06） |
-| ローカル用 | シークレットは `.dev.vars`（Git 管理外）。`.dev.vars.example` をコミット。非機密の値（Turnstile のサイトキーと期待値を含む）は `wrangler.jsonc` の `env.local.vars` | Turnstile は公式のテスト用キーを使う（常に合格するシークレットがある【確認済 R / N18】。値は verified-facts.md 14） |
+| ローカル用 | シークレットは `.dev.vars`（Git 管理外）。`.dev.vars.example` をコミット。非機密の値（Turnstile の公式テスト用サイトキーと期待値を含む）は `wrangler.jsonc` の `env.local.vars` | Turnstile は公式のテスト用キーを使う（常に合格するシークレットがある【確認済 R / N18】。値は verified-facts.md 14） |
 
-`wrangler.jsonc` の `vars` には非機密の設定（`ENVIRONMENT`、RP ID、許可オリジン、Turnstile のサイトキー、`TURNSTILE_EXPECTED_HOSTNAME`、`TURNSTILE_EXPECTED_ACTION`、書影の許可ホスト）だけを置く。
+`wrangler.jsonc` のトップレベル（production）の `vars` には、リポジトリに載せてよい設定（`ENVIRONMENT`、RP ID、許可オリジン、`TURNSTILE_EXPECTED_HOSTNAME`、`TURNSTILE_EXPECTED_ACTION`、書影の許可ホスト）だけを置く。本番の Turnstile のサイトキーと D1 の ID は置かない（上の表）。local のサイトキー（公式テスト用キー）は `env.local.vars` に置く。
 
 ### 11.3 運営者アカウントの保護（review M-07）
 
@@ -515,7 +517,7 @@ Turnstile の検証規則（review R2-04）:
 | 1 | `ngstk.jp` が Cloudflare のゾーンとして管理されているか確認。されていなければ移管（既存のホームページ・メールへの影響を確認） | 未確認 |
 | 2 | Workers Paid プランの契約、請求通知の設定 | 未 |
 | 3 | D1 データベース `libx-prod` の作成、Turnstile ウィジェットの作成（ホスト名 `libx.ngstk.jp`） | 未 |
-| 4 | Workers Secret の登録（`FLOW_SIGNING_KEY`、`IP_HASH_KEY`、`TURNSTILE_SECRET`） | 未 |
+| 4 | Workers Secret の登録（`FLOW_SIGNING_KEY`、`IP_HASH_KEY`、`TURNSTILE_SECRET`）。GitHub Environment `production` のシークレットに、D1 の ID（`D1_DATABASE_ID`）と Turnstile のサイトキー（`TURNSTILE_SITE_KEY`）を登録（リポジトリには書かない。11.2） | 未 |
 | 5 | 規約・プライバシーポリシーに載せる運営者名と連絡先の決定 | 未定 |
 | 6 | NDL サーチ API の利用連絡フォームの提出 | 未 |
 | 7 | 運営者アカウントの保護（11.3） | 未 |

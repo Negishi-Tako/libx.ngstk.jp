@@ -3,7 +3,9 @@
 	"compilerOptions": {
 		"outDir": "../.tsbuild/scripts",
 		"rootDir": "..",
-		"types": ["node"]
+		"types": ["node"],
+		// scripts/prepare-deploy.ts は Node だけで実行するので、拡張子つきで import する
+		"allowImportingTsExtensions": true
 	},
 	"include": ["./**/*.ts", "../vitest.config.ts"],
 	"references": [{ "path": "../packages/shared" }]

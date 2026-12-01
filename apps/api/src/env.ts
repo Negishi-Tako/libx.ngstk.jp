@@ -26,18 +26,23 @@ export interface Bindings {
 	RP_NAME: string;
 	/** 許可オリジン。リクエストの Host から導出しない */
 	ALLOWED_ORIGIN: string;
-	TURNSTILE_SITE_KEY: string;
 	TURNSTILE_EXPECTED_HOSTNAME: string;
 	TURNSTILE_EXPECTED_ACTION: string;
 	/** 書影の許可ホスト（カンマ区切り） */
 	COVER_IMAGE_HOSTS: string;
 
-	// secrets
+	// secrets（production では Workers Secret。local は .dev.vars）
 	/** 認証フロー Cookie の HMAC 鍵。この用途にだけ使う */
 	FLOW_SIGNING_KEY: string;
 	/** usage_counters に入れる IP の日替わり HMAC の鍵。FLOW_SIGNING_KEY と共用しない */
 	IP_HASH_KEY: string;
 	TURNSTILE_SECRET: string;
+	/**
+	 * Turnstile のサイトキー。ブラウザに配る公開値（GET /api/v1/auth/config）だが、本番の値は
+	 * リポジトリに載せない方針なので、production では Workers Secret として持つ
+	 * （local は wrangler.jsonc の env.local.vars の公式テスト用キー）。
+	 */
+	TURNSTILE_SITE_KEY: string;
 }
 
 export interface Variables {
