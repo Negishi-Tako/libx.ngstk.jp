@@ -1,0 +1,9 @@
+{
+	"name": "libx-deploy",
+	"version": "0.0.0",
+	"private": true,
+	"description": "デプロイジョブ専用。wrangler だけを完全一致で固定する（quality.md 6.1）。",
+	"devDependencies": {
+		"wrangler": "4.169.1"
+	}
+}

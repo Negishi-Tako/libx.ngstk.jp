@@ -1,0 +1,10 @@
+{
+	"extends": "../tsconfig.base.json",
+	"compilerOptions": {
+		"outDir": "../.tsbuild/scripts",
+		"rootDir": "..",
+		"types": ["node"]
+	},
+	"include": ["./**/*.ts", "../vitest.config.ts"],
+	"references": [{ "path": "../packages/shared" }]
+}

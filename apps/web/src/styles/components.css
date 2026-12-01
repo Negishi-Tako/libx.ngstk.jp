@@ -1,0 +1,553 @@
+/* ボタン */
+.button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.45em;
+	min-height: 44px;
+	padding: 0.5rem 1.1rem;
+	border: 1px solid transparent;
+	border-radius: var(--radius);
+	font-weight: 600;
+	line-height: 1.3;
+	text-decoration: none;
+	cursor: pointer;
+	transition:
+		background-color 0.15s,
+		border-color 0.15s;
+}
+
+.button--small {
+	min-height: 36px;
+	padding: 0.3rem 0.8rem;
+	font-size: 0.9rem;
+}
+
+.button--primary {
+	background: var(--accent);
+	color: var(--accent-ink);
+}
+
+.button--primary:hover {
+	background: var(--accent-hover);
+}
+
+.button--secondary {
+	background: var(--paper-raised);
+	border-color: var(--line-strong);
+	color: var(--ink);
+}
+
+.button--secondary:hover {
+	background: var(--info-bg);
+}
+
+.button--danger {
+	background: var(--danger);
+	color: var(--danger-ink);
+}
+
+.button--danger:hover {
+	background: var(--danger-hover);
+}
+
+.button--quiet {
+	background: transparent;
+	color: var(--link);
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+
+.button--quiet:hover {
+	background: var(--info-bg);
+}
+
+.button:disabled,
+.button[aria-disabled="true"] {
+	opacity: 0.55;
+	cursor: not-allowed;
+}
+
+.button[aria-busy="true"] {
+	cursor: progress;
+}
+
+.button-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.6rem 0.75rem;
+}
+
+.button-row--center {
+	justify-content: center;
+	margin-top: 1rem;
+}
+
+/* フォーム */
+.form {
+	display: grid;
+	gap: 1.15rem;
+}
+
+.form > * {
+	min-width: 0;
+}
+
+.form--inline {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 0.6rem 0.75rem;
+}
+
+.field {
+	display: grid;
+	gap: 0.3rem;
+	min-width: 0;
+}
+
+.field-row {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+	gap: 1rem;
+}
+
+.field__label {
+	font-weight: 600;
+}
+
+.field__hint {
+	color: var(--ink-soft);
+	font-size: 0.9rem;
+}
+
+.field__input {
+	width: 100%;
+	min-height: 44px;
+	padding: 0.5rem 0.75rem;
+	border: 1px solid var(--line-strong);
+	border-radius: var(--radius);
+	background: var(--field);
+	color: var(--ink);
+}
+
+.field__input--date {
+	max-width: 14rem;
+}
+
+.field__input--code {
+	font-family: var(--font-mono);
+	font-size: 0.85rem;
+	line-height: 1.5;
+	resize: vertical;
+}
+
+.field__input[aria-invalid="true"] {
+	border-color: var(--error-line);
+	box-shadow: 0 0 0 1px var(--error-line);
+}
+
+.field__error {
+	color: var(--error-line);
+	font-size: 0.9rem;
+	font-weight: 600;
+}
+
+@media (prefers-color-scheme: light) {
+	.field__error {
+		color: var(--danger);
+	}
+}
+
+.field__status {
+	min-height: 1.4em;
+	color: var(--ink-soft);
+	font-size: 0.9rem;
+}
+
+.field__status:empty {
+	display: none;
+}
+
+.check {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.6rem;
+	min-height: 44px;
+	padding-block: 0.45rem;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.check input,
+.choice input {
+	flex: none;
+	width: 1.2rem;
+	height: 1.2rem;
+	margin: 0.25rem 0 0;
+	accent-color: var(--accent);
+}
+
+.choices {
+	border: 0;
+	margin: 0;
+	padding: 0;
+	min-width: 0;
+}
+
+.choices__legend {
+	padding: 0;
+	margin-bottom: 0.45rem;
+	font-weight: 600;
+}
+
+.choices__list {
+	display: grid;
+	gap: 0.5rem;
+}
+
+.choice {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.65rem;
+	padding: 0.65rem 0.85rem;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	background: var(--paper-raised);
+	cursor: pointer;
+}
+
+.choice:has(input:checked) {
+	border-color: var(--accent);
+	box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.choice__text {
+	display: grid;
+	gap: 0.1rem;
+}
+
+.choice__label {
+	font-weight: 600;
+}
+
+.choice__description {
+	color: var(--ink-soft);
+	font-size: 0.9rem;
+	line-height: 1.6;
+}
+
+search {
+	display: block;
+	width: 100%;
+}
+
+.search-form {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 0.6rem;
+	width: 100%;
+}
+
+.search-form .field,
+.form--inline .field {
+	flex: 1 1 14rem;
+}
+
+.segmented {
+	border: 0;
+	margin: 0;
+	padding: 0;
+	min-width: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+}
+
+.segmented__button {
+	flex: 1 1 auto;
+	min-height: 44px;
+	padding: 0.4rem 0.9rem;
+	border: 1px solid var(--line-strong);
+	border-radius: var(--radius);
+	background: var(--paper-raised);
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.segmented__button[aria-pressed="true"] {
+	background: var(--accent);
+	border-color: var(--accent);
+	color: var(--accent-ink);
+}
+
+/* お知らせ */
+.notice {
+	padding: 0.85rem 1rem;
+	border: 1px solid var(--info-line);
+	border-inline-start-width: 5px;
+	border-radius: var(--radius);
+	background: var(--info-bg);
+	display: grid;
+	gap: 0.4rem;
+}
+
+.notice--success {
+	border-color: var(--success-line);
+	background: var(--success-bg);
+}
+
+.notice--warning {
+	border-color: var(--warning-line);
+	background: var(--warning-bg);
+}
+
+.notice--error {
+	border-color: var(--error-line);
+	background: var(--error-bg);
+}
+
+.notice__title {
+	font-weight: 700;
+}
+
+.notice__body {
+	display: grid;
+	gap: 0.5rem;
+	justify-items: start;
+}
+
+.loading {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	padding: 1.5rem 0;
+	color: var(--ink-soft);
+}
+
+.loading__dot {
+	width: 0.7rem;
+	height: 0.7rem;
+	border-radius: 50%;
+	background: var(--accent);
+	animation: pulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+	from {
+		opacity: 0.25;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+/* 枠で囲んだ区画（設定の各項目など） */
+.panel {
+	display: grid;
+	gap: 0.9rem;
+	padding: 1.25rem;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--paper-raised);
+	box-shadow: var(--shadow);
+	scroll-margin-top: 1rem;
+}
+
+.panel > * {
+	min-width: 0;
+}
+
+.panel--danger {
+	border-color: var(--error-line);
+}
+
+.panel__title {
+	font-size: 1.2rem;
+}
+
+.panel__description {
+	color: var(--ink-soft);
+}
+
+.tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3em;
+	padding: 0.05rem 0.6rem;
+	border: 1px solid var(--line-strong);
+	border-radius: 999px;
+	font-family: var(--font-sans);
+	font-size: 0.8rem;
+	font-weight: 600;
+	line-height: 1.6;
+	white-space: nowrap;
+}
+
+.tag--reading {
+	border-color: var(--accent);
+	color: var(--link);
+}
+
+.tag--finished {
+	border-color: var(--wood);
+}
+
+.facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem 1.75rem;
+}
+
+.facts dt {
+	color: var(--ink-soft);
+	font-size: 0.85rem;
+}
+
+.facts dd {
+	font-weight: 600;
+}
+
+.rows {
+	list-style: none;
+	padding: 0;
+	border-top: 1px solid var(--line);
+}
+
+.row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem 1rem;
+	padding: 0.75rem 0;
+	border-bottom: 1px solid var(--line);
+}
+
+.row__main {
+	flex: 1 1 14rem;
+	min-width: 0;
+}
+
+.row__title {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	font-weight: 600;
+}
+
+.row__meta {
+	color: var(--ink-soft);
+	font-size: 0.85rem;
+}
+
+.row__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.row > .notice,
+.row > .form {
+	flex: 1 1 100%;
+}
+
+.toc ul {
+	list-style: none;
+	padding: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 0.4rem;
+}
+
+.toc a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 36px;
+	padding: 0 0.75rem;
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	background: var(--paper-raised);
+	font-size: 0.9rem;
+	text-decoration: none;
+}
+
+.toc a:hover {
+	border-color: var(--line-strong);
+}
+
+/* ダイアログ */
+.dialog {
+	width: min(32rem, calc(100vw - 2rem));
+	max-height: calc(100dvh - 2rem);
+	padding: 0;
+	border: 1px solid var(--line-strong);
+	border-radius: 12px;
+	background: var(--paper-raised);
+	color: var(--ink);
+	box-shadow: 0 16px 48px rgb(0 0 0 / 0.35);
+}
+
+.dialog::backdrop {
+	background: rgb(20 14 10 / 0.6);
+}
+
+.dialog__body {
+	display: grid;
+	gap: 1rem;
+	padding: 1.4rem;
+}
+
+.dialog__title {
+	font-size: 1.25rem;
+}
+
+.dialog__actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 0.6rem;
+}
+
+/* 復旧コード */
+.recovery-codes {
+	display: grid;
+	gap: 0.9rem;
+}
+
+.recovery-codes__list {
+	list-style: none;
+	padding: 1rem;
+	display: grid;
+	/* コードは長い（39文字）ので、1行に1つずつ並べる */
+	grid-template-columns: 1fr;
+	gap: 0.45rem;
+	border: 1px dashed var(--line-strong);
+	border-radius: var(--radius);
+	background: var(--field);
+}
+
+.recovery-codes__list code {
+	font-size: clamp(0.72rem, 2.9vw, 0.95rem);
+	letter-spacing: 0.02em;
+	user-select: all;
+}
+
+.share {
+	display: grid;
+	gap: 0.3rem;
+	justify-items: start;
+	margin-top: 0.4rem;
+}
+
+.share__note {
+	color: var(--ink-soft);
+	font-size: 0.85rem;
+}
+
+.turnstile__widget {
+	min-height: 65px;
+}

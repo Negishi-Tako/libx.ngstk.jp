@@ -1,0 +1,14 @@
+{
+	"name": "@libx/e2e",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"e2e": "playwright test"
+	},
+	"devDependencies": {
+		"@axe-core/playwright": "4.14.1",
+		"@libx/shared": "0.0.0",
+		"@playwright/test": "1.65.1"
+	}
+}

@@ -1,0 +1,12 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		"outDir": "../../.tsbuild/api",
+		"rootDir": ".",
+		"jsx": "react-jsx",
+		"jsxImportSource": "hono/jsx"
+	},
+	"include": ["src/**/*.ts", "src/**/*.tsx", "worker-runtime.d.ts"],
+	"exclude": ["src/**/*.test.ts"],
+	"references": [{ "path": "../../packages/shared" }]
+}

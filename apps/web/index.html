@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ja">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!--
+			以下の title と meta は、Worker が /users/{username} を返すときに HTMLRewriter で書き換える
+			（要素を新しく作れないので、全ページ共通の既定値をここに置く）。
+			属性は name / property と content の2つだけ、1要素1行にする。verify:build が検査する。
+		-->
+		<title>libx</title>
+		<meta name="description" content="読んだ本を記録して、自分の図書館として公開できる読書記録サービス" />
+		<meta name="robots" content="all" />
+		<meta property="og:site_name" content="libx" />
+		<meta property="og:type" content="website" />
+		<meta property="og:title" content="libx" />
+		<meta property="og:description" content="読んだ本を記録して、自分の図書館として公開できる読書記録サービス" />
+		<meta property="og:url" content="https://libx.ngstk.jp/" />
+		<meta property="og:image" content="https://libx.ngstk.jp/og/default.png" />
+		<meta name="twitter:card" content="summary" />
+	</head>
+	<body>
+		<div id="root"></div>
+		<script type="module" src="/src/main.tsx"></script>
+	</body>
+</html>

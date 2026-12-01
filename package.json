@@ -1,0 +1,53 @@
+{
+	"name": "libx",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"engines": {
+		"node": ">=26.13.0"
+	},
+	"workspaces": [
+		"apps/api",
+		"apps/web",
+		"packages/shared",
+		"e2e"
+	],
+	"scripts": {
+		"prepare": "lefthook install",
+		"dev": "tsx scripts/dev.ts",
+		"gen:types": "npm run gen:types -w @libx/api",
+		"gen:headers": "tsx scripts/generate-headers.ts",
+		"format": "biome check --write .",
+		"check": "npm run gen:types && biome ci . && tsx scripts/check-forbidden.ts && tsx scripts/check-lockfiles.ts && tsc -b --force",
+		"test": "npm run check:sec-tests && vitest run",
+		"test:workers": "npm run test:workers -w @libx/api",
+		"check:sec-tests": "tsx scripts/check-security-tests.ts",
+		"check:lockfiles": "tsx scripts/check-lockfiles.ts",
+		"check:migrations": "tsx scripts/check-migrations.ts",
+		"fix:lockfiles": "tsx scripts/normalize-lockfiles.ts",
+		"build": "npm run gen:headers && npm run gen:legal && npm run build -w @libx/web && npm run build -w @libx/api",
+		"verify:build": "tsx scripts/verify-build.ts",
+		"e2e": "npm run e2e -w @libx/e2e",
+		"e2e:server": "tsx scripts/e2e-server.ts",
+		"gen:legal": "tsx scripts/generate-legal.ts",
+		"smoke": "node scripts/smoke.ts"
+	},
+	"dependencies": {
+		"hono": "4.13.23",
+		"zod": "4.6.7"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.9",
+		"@types/node": "26.6.11",
+		"lefthook": "2.2.4",
+		"tsx": "4.23.15",
+		"typescript": "7.0.2",
+		"vitest": "5.1.2"
+	},
+	"allowScripts": {
+		"esbuild": false,
+		"lefthook": false,
+		"workerd": false,
+		"fsevents": false
+	}
+}

@@ -1,0 +1,159 @@
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+}
+
+body {
+	margin: 0;
+	background: var(--paper);
+	color: var(--ink);
+	font-family: var(--font-sans);
+	font-size: 1rem;
+	line-height: 1.75;
+	overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+	margin: 0;
+}
+
+h1,
+h2,
+h3 {
+	font-family: var(--font-serif);
+	font-weight: 600;
+	line-height: 1.4;
+	letter-spacing: 0.02em;
+}
+
+a {
+	color: var(--link);
+	text-underline-offset: 0.2em;
+}
+
+a:hover {
+	text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+	border-radius: 2px;
+}
+
+button,
+input,
+select,
+textarea {
+	font: inherit;
+	color: inherit;
+}
+
+code {
+	font-family: var(--font-mono);
+}
+
+strong {
+	font-weight: 700;
+}
+
+.icon {
+	flex: none;
+	vertical-align: -0.125em;
+}
+
+a > .icon {
+	margin-inline-start: 0.2em;
+}
+
+.muted {
+	color: var(--ink-soft);
+}
+
+.plain-list {
+	padding-inline-start: 1.2em;
+	display: grid;
+	gap: 0.4rem;
+}
+
+.rule {
+	border: 0;
+	border-top: 1px solid var(--line);
+	margin: 2rem 0 1.25rem;
+}
+
+.stack {
+	display: grid;
+	gap: 1rem;
+	justify-items: start;
+}
+
+.stack > * {
+	max-width: 100%;
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+	border: 0;
+}
+
+.skip-link {
+	position: absolute;
+	inset-inline-start: 0.5rem;
+	top: -4rem;
+	z-index: 10;
+	padding: 0.5rem 0.9rem;
+	background: var(--paper-raised);
+	border: 1px solid var(--line-strong);
+	border-radius: var(--radius);
+}
+
+.skip-link:focus {
+	top: 0.5rem;
+}
+
+/*
+ * 利用者や外部の書誌に由来する文字列（表示名、題名、著者、パスキーの名前など）を出す要素。
+ * 結合文字を大量に重ねた文字は行の箱の外まで描画されるので、箱の外を切り落として、
+ * 上下の要素やリンクに重ならないようにする。
+ * 1書記素がとても長いもの（ZWJ で絵文字をつないだものなど）は overflow-wrap でも途中で
+ * 折り返せないので、要素の幅で切り詰めて「…」を付ける（E2E レビュー F-15）。
+ */
+.library__title,
+.library__meta,
+.page-header__title,
+.page-header__lead,
+.reading-head__title,
+.reading-head__authors,
+.reading-card__title,
+.reading-card__authors,
+.book-summary__title,
+.book-summary__authors,
+.book-summary__meta,
+.row__title,
+.row__meta,
+.dialog__body > p {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}

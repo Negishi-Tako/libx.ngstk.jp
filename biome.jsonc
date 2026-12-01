@@ -1,0 +1,279 @@
+{
+	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+	"vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+	"files": {
+		"includes": ["**", "!apps/api/migrations/meta", "!docs", "!SECURITY.md"]
+	},
+	"formatter": { "indentStyle": "tab", "lineWidth": 100 },
+	"assist": { "actions": { "source": { "organizeImports": "on" } } },
+	"linter": {
+		"rules": {
+			"preset": "recommended",
+			"suspicious": {
+				"noExplicitAny": "error",
+				"noConsole": "error"
+			},
+			"security": {
+				"noDangerouslySetInnerHtml": "error",
+				"noGlobalEval": "error"
+			},
+			"correctness": {
+				"noUnusedVariables": "error",
+				"noUnusedImports": "error",
+				"noUnusedFunctionParameters": "error",
+				"useExhaustiveDependencies": "error",
+				"useHookAtTopLevel": "error"
+			},
+			"style": {
+				"useImportType": { "level": "error", "options": { "style": "separatedType" } },
+				"noNonNullAssertion": "error"
+			}
+		}
+	},
+	"overrides": [
+		{
+			// packages/shared は apps/* を import しない（サーバーとブラウザの両方で動かす）
+			"includes": ["packages/shared/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"@libx/api": "packages/shared は apps/* を import できません。",
+									"@libx/web": "packages/shared は apps/* を import できません。",
+									"hono": "packages/shared はフレームワークに依存しない純粋なコードにしてください。",
+									"react": "packages/shared はフレームワークに依存しない純粋なコードにしてください。",
+									"drizzle-orm": "packages/shared は DB に依存できません。"
+								},
+								"patterns": [
+									{
+										"group": ["**/apps/**", "cloudflare:*", "node:*", "hono/**", "drizzle-orm/**"],
+										"message": "packages/shared は apps/*、Workers 固有 API、Node の API を import できません。"
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			// apps/web はサーバーのコードを import しない（@libx/api からの値の import は scripts/check-forbidden.ts でも検査する）
+			"includes": ["apps/web/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"drizzle-orm": "apps/web から DB 層を import できません。",
+									"@simplewebauthn/server": "apps/web からサーバー用のライブラリを import できません。"
+								},
+								"patterns": [
+									{
+										"group": [
+											"**/apps/api/**",
+											"**/api/src/**",
+											"@libx/api/**",
+											"drizzle-orm/**",
+											"cloudflare:*"
+										],
+										"message": "apps/web はサーバーのコードを import できません。型は `import type { AppType } from \"@libx/api\"` だけを使ってください。"
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			// apps/api/src の既定: テスト・スタブ・drizzle-orm を import しない
+			"includes": ["apps/api/src/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"drizzle-orm": "drizzle-orm を import できるのは repo/**、db/**、public/publicQueries.ts だけです。",
+									"cloudflare:test": "apps/api/src からテスト用のモジュールを import できません。",
+									"vitest": "apps/api/src からテスト用のモジュールを import できません（単体テストは *.test.ts に書く）。"
+								},
+								"patterns": [
+									{
+										"group": ["drizzle-orm/**"],
+										"message": "drizzle-orm を import できるのは repo/**、db/**、public/publicQueries.ts だけです。"
+									},
+									{
+										"group": ["**/test/**", "**/test"],
+										"message": "apps/api/src から apps/api/test を import できません。"
+									},
+									{
+										"group": ["**/stubs/**", "**/stubs"],
+										"message": "external/stubs を import できるのは external/resolve.ts（差し替え箇所）だけです。"
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			// repo/** と db/** は drizzle-orm を使える
+			"includes": ["apps/api/src/repo/**", "apps/api/src/db/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"cloudflare:test": "apps/api/src からテスト用のモジュールを import できません。"
+								},
+								"patterns": [
+									{
+										"group": ["**/test/**", "**/test"],
+										"message": "apps/api/src から apps/api/test を import できません。"
+									},
+									{
+										"group": ["**/stubs/**", "**/stubs"],
+										"message": "external/stubs を import できるのは external/resolve.ts（差し替え箇所）だけです。"
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			// publicApp: データアクセスは publicQueries.ts だけ。repo/** と middleware/session は不可（api.md 4.2 V1・V2）
+			"includes": ["apps/api/src/public/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"drizzle-orm": "public/ で drizzle-orm を import できるのは publicQueries.ts だけです。",
+									"hono/cookie": "公開系は Cookie を読みません。",
+									"cloudflare:test": "apps/api/src からテスト用のモジュールを import できません。"
+								},
+								"patterns": [
+									{
+										"group": ["drizzle-orm/**"],
+										"message": "public/ で drizzle-orm を import できるのは publicQueries.ts だけです。"
+									},
+									{
+										"group": ["**/repo/**", "**/repo", "**/db/client", "**/services/**"],
+										"message": "publicApp が使えるデータアクセスは public/publicQueries.ts の2関数だけです。"
+									},
+									{
+										"group": ["**/middleware/session", "**/middleware/session.*"],
+										"message": "publicApp はセッションを読みません。"
+									},
+									{
+										"group": ["**/test/**", "**/test"],
+										"message": "apps/api/src から apps/api/test を import できません。"
+									},
+									{
+										"group": ["**/stubs/**", "**/stubs"],
+										"message": "external/stubs を import できるのは external/resolve.ts（差し替え箇所）だけです。"
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			// publicQueries.ts だけは drizzle-orm と db/client を使える（repo と session は不可のまま）
+			"includes": ["apps/api/src/public/publicQueries.ts"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"hono/cookie": "公開系は Cookie を読みません。",
+									"cloudflare:test": "apps/api/src からテスト用のモジュールを import できません。"
+								},
+								"patterns": [
+									{
+										"group": ["**/repo/**", "**/repo", "**/services/**"],
+										"message": "publicApp が使えるデータアクセスは public/publicQueries.ts の2関数だけです。"
+									},
+									{
+										"group": ["**/middleware/session", "**/middleware/session.*"],
+										"message": "publicApp はセッションを読みません。"
+									},
+									{
+										"group": ["**/test/**", "**/test"],
+										"message": "apps/api/src から apps/api/test を import できません。"
+									},
+									{
+										"group": ["**/stubs/**", "**/stubs"],
+										"message": "external/stubs を import できるのは external/resolve.ts（差し替え箇所）だけです。"
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			// スタブを import してよいのは差し替え箇所（external/resolve.ts）だけ。スタブ同士の import は可
+			"includes": ["apps/api/src/external/resolve.ts", "apps/api/src/external/stubs/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"drizzle-orm": "drizzle-orm を import できるのは repo/**、db/**、public/publicQueries.ts だけです。",
+									"cloudflare:test": "apps/api/src からテスト用のモジュールを import できません。"
+								},
+								"patterns": [
+									{
+										"group": ["drizzle-orm/**"],
+										"message": "drizzle-orm を import できるのは repo/**、db/**、public/publicQueries.ts だけです。"
+									},
+									{
+										"group": ["**/test/**", "**/test"],
+										"message": "apps/api/src から apps/api/test を import できません。"
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			// 単体テスト（apps/api/src/**/*.test.ts）は vitest を使える
+			"includes": ["apps/api/src/**/*.test.ts"],
+			"linter": { "rules": { "style": { "noRestrictedImports": "off" } } }
+		},
+		{
+			// console を直接使ってよいのは構造化ログのラッパーと CLI スクリプトだけ
+			"includes": ["apps/api/src/lib/log.ts", "scripts/**"],
+			"linter": { "rules": { "suspicious": { "noConsole": "off" } } }
+		},
+		{
+			// 検査スクリプトのテストは、テストコードの断片を文字列として持つ
+			"includes": ["scripts/**/*.test.ts"],
+			"linter": { "rules": { "suspicious": { "noTemplateCurlyInString": "off" } } }
+		}
+	]
+}

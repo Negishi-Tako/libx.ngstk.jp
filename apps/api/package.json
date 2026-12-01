@@ -1,0 +1,31 @@
+{
+	"name": "@libx/api",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./src/app.ts"
+		}
+	},
+	"scripts": {
+		"gen:types": "wrangler types --include-env=false worker-runtime.d.ts",
+		"dev": "wrangler dev --env local",
+		"build": "wrangler deploy --dry-run --outdir dist --env=\"\"",
+		"test:workers": "vitest run",
+		"db:generate": "drizzle-kit generate",
+		"db:migrate:local": "wrangler d1 migrations apply DB --local --env local"
+	},
+	"dependencies": {
+		"@hono/zod-validator": "0.9.1",
+		"@libx/shared": "0.0.0",
+		"@simplewebauthn/server": "14.1.0",
+		"drizzle-orm": "0.45.4",
+		"fast-xml-parser": "5.12.1"
+	},
+	"devDependencies": {
+		"@cloudflare/vitest-plugin": "1.10.1",
+		"drizzle-kit": "0.31.11",
+		"wrangler": "4.169.1"
+	}
+}

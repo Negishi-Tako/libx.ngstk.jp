@@ -1,0 +1,11 @@
+{
+	"extends": "../tsconfig.base.json",
+	"compilerOptions": {
+		"outDir": "../.tsbuild/e2e",
+		"rootDir": ".",
+		"lib": ["ES2023", "DOM", "DOM.Iterable"],
+		"types": ["node"]
+	},
+	"include": ["./**/*.ts"],
+	"references": [{ "path": "../packages/shared" }]
+}

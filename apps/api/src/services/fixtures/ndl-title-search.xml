@@ -1,0 +1,80 @@
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:openSearch="http://a9.com/-/spec/opensearchrss/1.0/" xmlns:dcndl="http://ndl.go.jp/dcndl/terms/" xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" version="2.0">
+  <channel>
+    <title>坊っちゃん books - 国立国会図書館サーチ OpenSearch</title>
+    <link>https://ios-v2-prod-eks-alb.ndlsearch.ndl.go.jp/api/opensearch?title=%E5%9D%8A%E3%81%A3%E3%81%A1%E3%82%83%E3%82%93&amp;cnt=2&amp;mediatype=books</link>
+    <description>Search results for title=坊っちゃん cnt=2 mediatype=books</description>
+    <language>ja</language>
+    <openSearch:totalResults>989</openSearch:totalResults>
+    <openSearch:startIndex>1</openSearch:startIndex>
+    <openSearch:itemsPerPage>2</openSearch:itemsPerPage>
+    <item>
+      <title>青い目の坊っちゃん</title>
+      <link>https://ndlsearch.ndl.go.jp/books/R100000001-I04111104185610</link>
+      <description><![CDATA[<p>早川書房,1970,<p><ul><li>タイトル：青い目の坊っちゃん</li><li>タイトル（読み）：アオイ メ ノ ボッチャン</li><li>責任表示：ジョン・ストッカー 著 ; 宇野輝雄 訳</li><li>NDC(10)：302.1</li></ul>]]></description>
+      <author>Stocker, John,宇野, 輝雄,ジョン・ストッカー 著 ; 宇野輝雄 訳</author>
+      <category>図書</category>
+      <category>紙</category>
+      <guid isPermaLink="true">https://ndlsearch.ndl.go.jp/books/R100000001-I04111104185610</guid>
+      <pubDate>Fri, 23 Feb 2001 00:00:00 +0900</pubDate>
+      <dc:title>青い目の坊っちゃん</dc:title>
+      <dcndl:titleTranscription>アオイ メ ノ ボッチャン</dcndl:titleTranscription>
+      <dc:creator>Stocker, John</dc:creator>
+      <dc:creator>宇野, 輝雄</dc:creator>
+      <dcndl:creatorTranscription>ストッカー*ジョン</dcndl:creatorTranscription>
+      <dcndl:creatorTranscription>ウノ, テルオ</dcndl:creatorTranscription>
+      <dc:publisher>早川書房</dc:publisher>
+      <dc:date xsi:type="dcterms:W3CDTF">1970</dc:date>
+      <dcterms:issued>1970</dcterms:issued>
+      <dcndl:price>¥520</dcndl:price>
+      <dc:extent>251p ; 20cm</dc:extent>
+      <dc:identifier xsi:type="dcndl:TRCMARCNO">91160189</dc:identifier>
+      <dc:subject>日本</dc:subject>
+      <dc:subject xsi:type="dcndl:NDC10">302.1</dc:subject>
+      <dc:subject xsi:type="dcndl:NDC8">302.1</dc:subject>
+      <rdfs:seeAlso rdf:resource="https://www.library.pref.miyagi.jp/winj/opac/switch-detail-iccap.do?bibid=1104185610"/>
+      <rdfs:seeAlso rdf:resource="https://www.lib.pref.saitama.jp//winj/opac/switch-detail-iccap.do?bibid=1124078689"/>
+      <rdfs:seeAlso rdf:resource="https://www.library.pref.chiba.lg.jp//licsxp-iopac/WOpacMsgNewListToTifTilDetailAction.do?tilcod=1000000896095"/>
+      <rdfs:seeAlso rdf:resource="https://www.library.pref.osaka.jp/bib/?B10288593"/>
+      <rdfs:seeAlso rdf:resource="https://www.ehimetosyokan.jp/winj/opac/switch-detail-iccap.do?bibid=1100216229"/>
+      <rdfs:seeAlso rdf:resource="http://www.lib.pref.fukuoka.jp/winj/opac/switch-detail-iccap.do?bibid=1100181841"/>
+      <dc:description> 1970</dc:description>
+    </item>
+    <item>
+      <title>青い目の坊っちゃん</title>
+      <link>https://ndlsearch.ndl.go.jp/books/R100000002-I000001209100</link>
+      <description><![CDATA[<p>早川書房,1969,<p><ul><li>タイトル：青い目の坊っちゃん</li><li>タイトル（読み）：アオイ メ ノ ボッチャン</li><li>責任表示：ジョン・ストッカー 著,宇野輝雄 訳</li></ul>]]></description>
+      <author>Stocker, John B, 1929-,宇野, 輝雄, 1931-,ジョン・ストッカー 著,宇野輝雄 訳</author>
+      <category>図書</category>
+      <category>紙</category>
+      <guid isPermaLink="true">https://ndlsearch.ndl.go.jp/books/R100000002-I000001209100</guid>
+      <pubDate>Fri, 21 Nov 1986 09:00:00 +0900</pubDate>
+      <dc:title>青い目の坊っちゃん</dc:title>
+      <dcndl:titleTranscription>アオイ メ ノ ボッチャン</dcndl:titleTranscription>
+      <dc:creator>Stocker, John B, 1929-</dc:creator>
+      <dc:creator>宇野, 輝雄, 1931-</dc:creator>
+      <dcndl:creatorTranscription>ウノ, テルオ, 1931-</dcndl:creatorTranscription>
+      <dc:publisher>早川書房</dc:publisher>
+      <dcndl:publicationPlace>JP</dcndl:publicationPlace>
+      <dc:date xsi:type="dcterms:W3CDTF">1969</dc:date>
+      <dcterms:issued>1969</dcterms:issued>
+      <dcndl:price>520円</dcndl:price>
+      <dc:extent>251p</dc:extent>
+      <dc:identifier xsi:type="dcndl:NDLBibID">000001209100</dc:identifier>
+      <dc:identifier xsi:type="dcndl:JPNO">73000129</dc:identifier>
+      <dc:subject>鹿児島市</dc:subject>
+      <dc:subject xsi:type="dcndl:NDC">291.099</dc:subject>
+      <dc:subject xsi:type="dcndl:NDLC">GB648</dc:subject>
+      <rdfs:seeAlso rdf:resource="https://www.library.fcs.ed.jp/licsxp-opac/WOpacMsgNewListToTifTilDetailAction.do?tilcod=1001100360411"/>
+      <rdfs:seeAlso rdf:resource="https://catalog.library.metro.tokyo.lg.jp/winj/opac/switch-detail-iccap.do?bibid=1100685160"/>
+      <rdfs:seeAlso rdf:resource="https://www.library.city.nagoya.jp/licsxp-opac/WOpacMsgNewListToTifTilDetailAction.do?tilcod=1009210086076"/>
+      <rdfs:seeAlso rdf:resource="https://www.oml.city.osaka.lg.jp/licsxp-opac/WOpacMsgNewListToTifTilDetailAction.do?tilcod=1000080155219"/>
+      <rdfs:seeAlso rdf:resource="https://opacsvr01.library.pref.nara.jp/opac/volume/136231"/>
+      <rdfs:seeAlso rdf:resource="https://library.pref.oita.jp/winj/opac/switch-detail-iccap.do?bibid=1103057649"/>
+      <rdfs:seeAlso rdf:resource="https://www2.library.pref.kagoshima.jp/kento/opac/switch-detail-iccap.do?bibid=1132163832"/>
+      <rdfs:seeAlso rdf:resource="https://ndlsearch.ndl.go.jp/books/R100000002-I000001209100"/>
+      <rdfs:seeAlso rdf:resource="https://dl.ndl.go.jp/pid/12278705"/>
+      <rdfs:seeAlso rdf:resource="https://cir.nii.ac.jp/crid/1971712334771837577"/>
+      <dc:description> 1969</dc:description>
+    </item>
+  </channel>
+</rss>

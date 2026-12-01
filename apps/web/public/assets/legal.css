@@ -1,0 +1,56 @@
+/* 利用規約・プライバシーポリシー（/terms、/privacy）用。HTML は scripts/generate-legal.ts が生成する。 */
+:root {
+	color-scheme: light dark;
+	font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+	line-height: 1.8;
+}
+
+body {
+	margin: 0;
+}
+
+.legal-header,
+.legal-footer,
+.legal {
+	max-width: 44rem;
+	margin: 0 auto;
+	padding: 1rem;
+}
+
+.legal-header a {
+	font-weight: 700;
+	font-size: 1.25rem;
+	text-decoration: none;
+	color: inherit;
+}
+
+.legal h1 {
+	font-size: 1.6rem;
+	line-height: 1.4;
+}
+
+.legal h2 {
+	font-size: 1.2rem;
+	margin-top: 2.5rem;
+	padding-bottom: 0.25rem;
+	border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.legal li {
+	margin: 0.4rem 0;
+}
+
+.legal code {
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-size: 0.9em;
+	overflow-wrap: anywhere;
+}
+
+.legal-footer {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1rem;
+	margin-top: 2rem;
+	font-size: 0.9rem;
+	border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}

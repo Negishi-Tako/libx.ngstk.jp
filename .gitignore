@@ -1,0 +1,23 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+*.tsbuildinfo
+.tsbuild/
+# 生成物
+apps/api/worker-runtime.d.ts
+apps/web/public/_headers
+apps/web/public/terms.html
+apps/web/public/privacy.html
+# テスト
+e2e/test-results/
+e2e/playwright-report/
+e2e/.state/
+coverage/
+# OS / エディタ
+.DS_Store
+*.log
+.env
+.env.*

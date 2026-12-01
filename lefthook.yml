@@ -1,0 +1,23 @@
+# Git フック（quality.md 4章）。`npm install` の prepare で入る（入らない場合は npx lefthook install）。
+# gitleaks は別途インストールが必要（https://github.com/gitleaks/gitleaks）。無い場合は pre-commit が失敗する。
+pre-commit:
+  parallel: true
+  commands:
+    biome:
+      # ステージしたファイルだけを対象にする（biome の --staged）。読むのは作業ツリーの内容なので、
+      # 一部だけステージした場合は、ステージしていない変更も含めて判定される。フックの中で作業ツリーを
+      # 退避（stash）することはしない（利用者の変更を失う危険のほうが大きい）。最終的な検査は CI の biome ci
+      glob: "*.{ts,tsx,js,mjs,cjs,json,jsonc,css,md}"
+      run: npx biome check --staged --no-errors-on-unmatched --files-ignore-unknown=true
+    gitleaks:
+      run: >
+        command -v gitleaks >/dev/null 2>&1
+        || { echo "gitleaks がインストールされていません（README.md を参照）"; exit 1; };
+        gitleaks git --staged --pre-commit --redact --no-banner
+
+pre-push:
+  commands:
+    check:
+      run: npm run check
+    test:
+      run: npm run test

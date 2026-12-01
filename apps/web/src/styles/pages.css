@@ -1,0 +1,308 @@
+/* トップ（未ログイン） */
+.landing {
+	display: grid;
+	gap: 2.5rem;
+}
+
+.landing > * {
+	min-width: 0;
+}
+
+.hero {
+	display: grid;
+	gap: 1.1rem;
+	justify-items: start;
+	padding-top: 1rem;
+}
+
+.hero__title {
+	font-size: clamp(1.9rem, 6vw, 3rem);
+	line-height: 1.35;
+	letter-spacing: 0.04em;
+}
+
+.hero__lead {
+	max-width: 40rem;
+	color: var(--ink-soft);
+	font-size: 1.05rem;
+}
+
+.features {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+	gap: 1.5rem 2rem;
+}
+
+.feature {
+	display: grid;
+	gap: 0.4rem;
+	align-content: start;
+	padding-top: 1rem;
+	border-top: 3px double var(--line-strong);
+}
+
+.feature__title {
+	font-size: 1.15rem;
+}
+
+.feature p {
+	color: var(--ink-soft);
+}
+
+/* 本棚の画面 */
+.library {
+	display: grid;
+	gap: 2rem;
+}
+
+.library > * {
+	min-width: 0;
+}
+
+.library__header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 1rem;
+	padding-bottom: 1.25rem;
+	border-bottom: 3px double var(--line-strong);
+}
+
+/* 見出しを包む要素（flex の子）が、折り返せない長い文字の幅まで広がらないようにする */
+.library__header > * {
+	min-width: 0;
+	max-width: 100%;
+}
+
+.library__title {
+	font-size: clamp(1.5rem, 5vw, 2.1rem);
+}
+
+.library__meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 1.1rem;
+	margin-top: 0.4rem;
+	color: var(--ink-soft);
+}
+
+.section-title {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	font-size: 1.25rem;
+	margin-bottom: 0.75rem;
+}
+
+.section-title::after {
+	content: "";
+	flex: 1;
+	border-top: 1px solid var(--line);
+}
+
+.reading-list {
+	list-style: none;
+	padding: 0;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+	gap: 0.9rem;
+}
+
+.reading-card {
+	--book-h: 104px;
+	display: flex;
+	align-items: center;
+	gap: 0.9rem;
+	height: 100%;
+	padding: 0.8rem 0.9rem;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--paper-raised);
+	box-shadow: var(--shadow);
+	color: var(--ink);
+	text-decoration: none;
+	transition: border-color 0.15s;
+}
+
+.reading-card:hover {
+	border-color: var(--accent);
+}
+
+.reading-card__figure {
+	flex: none;
+	display: flex;
+	justify-content: center;
+	width: calc(var(--book-h) * 0.69);
+}
+
+.reading-card__text {
+	display: grid;
+	gap: 0.15rem;
+	min-width: 0;
+}
+
+.reading-card__title {
+	font-family: var(--font-serif);
+	font-size: 1.05rem;
+	font-weight: 600;
+	line-height: 1.45;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	overflow: hidden;
+}
+
+.reading-card__authors {
+	color: var(--ink-soft);
+	font-size: 0.9rem;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.reading-card__meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.3rem 0.6rem;
+	color: var(--ink-soft);
+	font-size: 0.85rem;
+}
+
+/* 本の要約（候補、選んだ本、公開ページのダイアログ） */
+.book-summary {
+	--book-h: 116px;
+	display: flex;
+	align-items: flex-start;
+	gap: 1rem;
+	min-width: 0;
+}
+
+.book-summary__figure {
+	flex: none;
+	display: flex;
+	justify-content: center;
+	width: calc(var(--book-h) * 0.69);
+}
+
+.book-summary__text {
+	display: grid;
+	gap: 0.15rem;
+	min-width: 0;
+}
+
+.book-summary__title {
+	font-family: var(--font-serif);
+	font-size: 1.1rem;
+	font-weight: 600;
+	line-height: 1.45;
+}
+
+.book-summary__authors {
+	font-size: 0.95rem;
+}
+
+.book-summary__meta {
+	color: var(--ink-soft);
+	font-size: 0.85rem;
+}
+
+.candidate-list {
+	list-style: none;
+	padding: 0;
+	margin-top: 0.5rem;
+	border-top: 1px solid var(--line);
+}
+
+.candidate {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem 1rem;
+	padding: 1rem 0;
+	border-bottom: 1px solid var(--line);
+}
+
+.candidate .book-summary {
+	flex: 1 1 16rem;
+}
+
+.candidate__action {
+	display: grid;
+	gap: 0.3rem;
+	justify-items: end;
+	margin-inline-start: auto;
+	max-width: 16rem;
+	text-align: end;
+}
+
+/* 記録の詳細 */
+.reading-head {
+	--book-h: 208px;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 1.5rem;
+}
+
+.reading-head__figure {
+	flex: none;
+	display: flex;
+	justify-content: center;
+	width: calc(var(--book-h) * 0.69);
+}
+
+.reading-head__text {
+	flex: 1 1 16rem;
+	display: grid;
+	gap: 0.45rem;
+	min-width: 0;
+}
+
+.reading-head__status {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+}
+
+.reading-head__title {
+	font-size: clamp(1.4rem, 4.5vw, 1.9rem);
+}
+
+.reading-head__authors {
+	font-size: 1.05rem;
+}
+
+@media (max-width: 30rem) {
+	.reading-head {
+		--book-h: 168px;
+	}
+}
+
+.settings {
+	max-width: 46rem;
+	margin: 0 auto;
+	display: grid;
+	gap: 1.5rem;
+}
+
+.settings > * {
+	min-width: 0;
+}
+
+/* 動きを減らす設定のときは、棚の本やボタンの動きを止める */
+@media (prefers-reduced-motion: reduce) {
+	.shelf__book,
+	.button,
+	.reading-card {
+		transition: none;
+	}
+
+	.loading__dot {
+		animation: none;
+	}
+}

@@ -1,0 +1,27 @@
+# ローカル開発用のシークレット（wrangler dev が読む）。
+#
+#   cp .dev.vars.example apps/api/.dev.vars
+#
+# apps/api/.dev.vars は Git 管理外。ここに書いてあるのは local 専用の値で、本番の値は
+# Workers Secret に登録する（architecture.md 11.2）。本番の値をこのファイルに書かないこと。
+#
+# 非機密の設定（ENVIRONMENT、RP_ID、ALLOWED_ORIGIN、Turnstile のサイトキーと期待値、書影の許可ホスト）は
+# apps/api/wrangler.jsonc の env.local.vars にある。local の Turnstile は公式のテスト用キーで、
+# siteverify の応答は hostname が "example.com"、action なし。そのため期待ホスト名は example.com、
+# 期待アクションは空にしてある。
+
+# 認証フロー Cookie の HMAC 鍵（local 専用のダミー）
+FLOW_SIGNING_KEY=local-dev-only-flow-signing-key-do-not-use-in-production
+
+# usage_counters に入れる IP の日替わり HMAC の鍵（local 専用のダミー。FLOW_SIGNING_KEY と別の値にする）
+IP_HASH_KEY=local-dev-only-ip-hash-key-do-not-use-in-production
+
+# Turnstile の公式テスト用シークレット（常に合格）
+# https://developers.cloudflare.com/turnstile/troubleshooting/testing/
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+
+# 外部サービス（openBD、NDL、Turnstile）を本物にするときだけ、コメントを外す（既定はスタブ）
+# EXTERNAL_STUBS=0
+
+# vite（http://localhost:5173）経由で開発するときは、Origin の検査とパスキーのオリジンを合わせる
+# ALLOWED_ORIGIN=http://localhost:5173

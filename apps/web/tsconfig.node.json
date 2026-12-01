@@ -1,0 +1,9 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		"outDir": "../../.tsbuild/web-node",
+		"rootDir": ".",
+		"types": ["node"]
+	},
+	"include": ["vite.config.ts", "vitest.config.ts"]
+}
