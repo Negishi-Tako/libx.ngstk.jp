@@ -144,7 +144,22 @@ jobs:
         env:
           SMOKE_USERNAME: ${{ vars.SMOKE_USERNAME }}
           SMOKE_WORKERS_DEV_URL: ${{ vars.SMOKE_WORKERS_DEV_URL }}
-        run: node scripts/smoke.ts https://libx.ngstk.jp
+        # 終了コード 3 は「検査できなかった」（ゾーンのボット対策がランナーにチャレンジを返した）。
+        # アプリの失敗ではないので、ロールバックしない。警告を出し、手での確認を求める
+        run: |
+          set +e
+          node scripts/smoke.ts https://libx.ngstk.jp
+          code=$?
+          if [ "$code" -eq 3 ]; then
+            echo "::warning title=スモークテスト未実施::Cloudflare のボット対策がランナーにチャレンジを返したため、デプロイ後の検査ができませんでした。手で確かめてください（docs/runbook.md 2.2.1）"
+            {
+              echo "### スモークテストは未実施"
+              echo "Cloudflare のボット対策がランナーにチャレンジを返しました。デプロイは残してあります（ロールバックしていません）。"
+              echo "手元から \`node scripts/smoke.ts https://libx.ngstk.jp\` を実行して確かめてください。"
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          exit "$code"
 
       # スモークテストが失敗したら、コードを1つ前のバージョンに戻す。DB は戻さない
       # （マイグレーションは「1つ前のコードでも動く」変更に限っている。quality.md 6.2）

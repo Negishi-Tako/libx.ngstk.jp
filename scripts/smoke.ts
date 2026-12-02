@@ -59,6 +59,20 @@ function expectHeader(
  * 待ってから検査を始める。時間切れになっても検査は行い、そこで失敗として報告する。
  * 待ち時間の上限は SMOKE_WAIT_SECONDS（既定 300 秒。ローカルは待たない）。
  */
+/**
+ * Cloudflare のボット対策（Bot Fight Mode など）が、実行元（GitHub のランナーなど、データセンターの
+ * IP）にチャレンジを返したか。この応答は Worker に届く前にエッジが返すもので、アプリの状態を表さない。
+ * 目印は `cf-mitigated: challenge` ヘッダ。無い場合に備えて、チャレンジのページの本文でも判定する。
+ */
+async function isEdgeChallenge(response: Response): Promise<boolean> {
+	if (response.headers.get("cf-mitigated") === "challenge") return true;
+	if (response.status !== 403) return false;
+	const type = response.headers.get("content-type") ?? "";
+	if (!type.includes("text/html")) return false;
+	return (await response.clone().text()).includes("challenge-platform");
+}
+let blockedByEdge = false;
+
 async function waitUntilReachable(): Promise<void> {
 	const configured = Number(process.env.SMOKE_WAIT_SECONDS ?? (isLocal ? "0" : "300"));
 	const limit = Number.isFinite(configured) && configured > 0 ? configured : 0;
@@ -68,6 +82,10 @@ async function waitUntilReachable(): Promise<void> {
 		try {
 			const response = await get("/healthz");
 			if (response.status === 200) return;
+			if (await isEdgeChallenge(response)) {
+				blockedByEdge = true;
+				return;
+			}
 			last = `status ${response.status}`;
 		} catch (error) {
 			last = error instanceof Error ? error.message : String(error);
@@ -77,6 +95,19 @@ async function waitUntilReachable(): Promise<void> {
 	}
 }
 await waitUntilReachable();
+if (blockedByEdge) {
+	// 終了コード 3: 検査できなかった（合格でも不合格でもない）。デプロイのワークフローは、これを
+	// 失敗として扱わない（ロールバックしない）が、警告を出して手での確認を求める
+	console.error(
+		[
+			"",
+			"スモークテストを実行できませんでした: Cloudflare のボット対策が、この実行元にチャレンジを返しました",
+			"（cf-mitigated: challenge）。Worker には届いていないので、アプリが正常かどうかは分かりません。",
+			"ブラウザか、チャレンジを受けない回線から確かめてください（docs/runbook.md 2.2.1）。",
+		].join("\n"),
+	);
+	process.exit(3);
+}
 
 await check("/healthz が 200", async () => {
 	const response = await get("/healthz");
