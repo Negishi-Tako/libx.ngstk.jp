@@ -53,6 +53,31 @@ function expectHeader(
 		: `ヘッダ ${name} が期待と違います（${String(value)}）`;
 }
 
+/**
+ * デプロイ直後は、カスタムドメインの DNS レコードや証明書がまだ行き渡っていないことがある
+ * （初回デプロイでは、名前解決できずに全件が fetch failed になった）。/healthz が 200 を返すまで
+ * 待ってから検査を始める。時間切れになっても検査は行い、そこで失敗として報告する。
+ * 待ち時間の上限は SMOKE_WAIT_SECONDS（既定 300 秒。ローカルは待たない）。
+ */
+async function waitUntilReachable(): Promise<void> {
+	const configured = Number(process.env.SMOKE_WAIT_SECONDS ?? (isLocal ? "0" : "300"));
+	const limit = Number.isFinite(configured) && configured > 0 ? configured : 0;
+	const deadline = Date.now() + limit * 1000;
+	let last = "";
+	while (Date.now() < deadline) {
+		try {
+			const response = await get("/healthz");
+			if (response.status === 200) return;
+			last = `status ${response.status}`;
+		} catch (error) {
+			last = error instanceof Error ? error.message : String(error);
+		}
+		console.log(`  wait  /healthz にまだ到達できない（${last}）。10 秒後に再試行`);
+		await new Promise((resolve) => setTimeout(resolve, 10000));
+	}
+}
+await waitUntilReachable();
+
 await check("/healthz が 200", async () => {
 	const response = await get("/healthz");
 	if (response.status !== 200) return `status ${response.status}`;

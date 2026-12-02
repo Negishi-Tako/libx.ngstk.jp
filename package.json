@@ -49,5 +49,8 @@
 		"lefthook": false,
 		"workerd": false,
 		"fsevents": false
+	},
+	"overrides": {
+		"ws": "8.23.1"
 	}
 }
