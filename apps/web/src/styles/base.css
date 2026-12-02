@@ -11,11 +11,11 @@ html {
 
 body {
 	margin: 0;
-	background: var(--paper);
-	color: var(--ink);
-	font-family: var(--font-sans);
-	font-size: 1rem;
-	line-height: 1.75;
+	background: var(--bg);
+	color: var(--text);
+	font-family: var(--font-ui);
+	font-size: var(--fs-md);
+	line-height: 1.7;
 	overflow-wrap: anywhere;
 }
 
@@ -34,23 +34,29 @@ figure {
 h1,
 h2,
 h3 {
-	font-family: var(--font-serif);
-	font-weight: 600;
+	font-weight: 700;
 	line-height: 1.4;
-	letter-spacing: 0.02em;
+}
+
+h1 {
+	font-size: var(--fs-xl);
+}
+
+h2 {
+	font-size: var(--fs-lg);
+}
+
+h3 {
+	font-size: var(--fs-md);
 }
 
 a {
-	color: var(--link);
+	color: var(--accent);
 	text-underline-offset: 0.2em;
 }
 
-a:hover {
-	text-decoration-thickness: 2px;
-}
-
 :focus-visible {
-	outline: 2px solid var(--focus);
+	outline: 2px solid var(--accent);
 	outline-offset: 2px;
 	border-radius: 2px;
 }
@@ -81,19 +87,17 @@ a > .icon {
 }
 
 .muted {
-	color: var(--ink-soft);
+	color: var(--text-2);
+}
+
+.small {
+	font-size: var(--fs-sm);
 }
 
 .plain-list {
 	padding-inline-start: 1.2em;
 	display: grid;
-	gap: 0.4rem;
-}
-
-.rule {
-	border: 0;
-	border-top: 1px solid var(--line);
-	margin: 2rem 0 1.25rem;
+	gap: 0.35rem;
 }
 
 .stack {
@@ -103,6 +107,7 @@ a > .icon {
 }
 
 .stack > * {
+	min-width: 0;
 	max-width: 100%;
 }
 
@@ -124,7 +129,7 @@ a > .icon {
 	top: -4rem;
 	z-index: 10;
 	padding: 0.5rem 0.9rem;
-	background: var(--paper-raised);
+	background: var(--bg);
 	border: 1px solid var(--line-strong);
 	border-radius: var(--radius);
 }
@@ -135,25 +140,28 @@ a > .icon {
 
 /*
  * 利用者や外部の書誌に由来する文字列（表示名、題名、著者、パスキーの名前など）を出す要素。
- * 結合文字を大量に重ねた文字は行の箱の外まで描画されるので、箱の外を切り落として、
- * 上下の要素やリンクに重ならないようにする。
- * 1書記素がとても長いもの（ZWJ で絵文字をつないだものなど）は overflow-wrap でも途中で
- * 折り返せないので、要素の幅で切り詰めて「…」を付ける（E2E レビュー F-15）。
+ * 結合文字を大量に重ねた文字や、途中で折り返せない長い1書記素が、箱の外や画面の外にはみ出さないよう、
+ * 要素の幅で切り詰める。
  */
-.library__title,
-.library__meta,
-.page-header__title,
-.page-header__lead,
-.reading-head__title,
-.reading-head__authors,
-.reading-card__title,
-.reading-card__authors,
-.book-summary__title,
-.book-summary__authors,
-.book-summary__meta,
-.row__title,
-.row__meta,
-.dialog__body > p {
+.user-text {
+	min-width: 0;
+	max-width: 100%;
 	overflow: hidden;
 	text-overflow: ellipsis;
+}
+
+.rule {
+	margin: 0;
+	border: 0;
+	border-top: 1px solid var(--line);
+}
+
+/* 縦に積む（子は幅いっぱい） */
+.flow {
+	display: grid;
+	gap: 1rem;
+}
+
+.flow > * {
+	min-width: 0;
 }

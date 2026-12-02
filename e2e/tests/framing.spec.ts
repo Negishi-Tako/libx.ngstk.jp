@@ -32,7 +32,6 @@ test("[SEC-E2] 別オリジンのページに /settings を iframe で入れる�
 	const embedHtml = await embedResponse.text();
 	expect(embedHtml).toContain(displayName);
 	expect(embedHtml.toLowerCase()).not.toContain("<script");
-	expect(embedHtml).not.toMatch(/\son[a-z]+\s*=/i);
 	expect(embedResponse.headers()["content-security-policy"]).toContain("frame-ancestors *");
 	expect(embedResponse.headers()["x-frame-options"]).toBeUndefined();
 
@@ -68,6 +67,18 @@ test("[SEC-E2] 別オリジンのページに /settings を iframe で入れる�
 
 	// 埋め込みは表示される
 	await expect(page.frameLocator("#embed").locator("body")).toContainText(displayName);
+	// 埋め込みの中に、script 要素もイベント属性（on...）も無い。
+	// 属性の値には題名などの文字がエスケープされて入るので、文字列の検索ではなく DOM の属性名で確かめる
+	const embedFrame = page.frames().find((frame) => frame.url().includes("/embed/"));
+	if (!embedFrame) throw new Error("埋め込みのフレームがありません");
+	const unsafe = await embedFrame.evaluate(() => ({
+		scripts: document.querySelectorAll("script").length,
+		handlers: Array.from(document.querySelectorAll("*")).flatMap((element) =>
+			element.getAttributeNames().filter((name) => name.toLowerCase().startsWith("on")),
+		),
+		inlineStyles: document.querySelectorAll("[style]").length,
+	}));
+	expect(unsafe).toEqual({ scripts: 0, handlers: [], inlineStyles: 0 });
 
 	// アプリの画面は表示されない（フレームの中に SPA の土台が現れない）
 	await expect(page.frameLocator("#embed").locator("body")).toBeVisible();

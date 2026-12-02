@@ -1,7 +1,7 @@
 import type { EmbedTheme, EmbedView } from "@libx/shared";
 import { buildEmbedUrl, clampEmbedLimit, LIMITS, recommendedEmbedSize } from "@libx/shared";
 
-export const EMBED_LIMIT_CHOICES: readonly number[] = [4, 8, 12, 20, LIMITS.embedLimitMax];
+export const EMBED_LIMIT_CHOICES: readonly number[] = [6, 9, 12, 18, LIMITS.embedLimitMax];
 
 export interface EmbedInput {
 	username: string;

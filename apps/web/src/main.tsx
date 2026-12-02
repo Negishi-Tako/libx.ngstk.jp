@@ -5,7 +5,7 @@ import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/layout.css";
 import "./styles/components.css";
-import "./styles/shelf.css";
+import "./styles/books.css";
 import "./styles/pages.css";
 
 const root = document.getElementById("root");

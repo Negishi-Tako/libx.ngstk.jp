@@ -31,7 +31,7 @@ export function Recovery() {
 	};
 
 	return (
-		<div className="narrow">
+		<div className="page page--narrow">
 			<PageHeader
 				title="復旧コードでログイン"
 				lead="パスキーを使えなくなったときは、登録時に保管した復旧コードを1つ入力してください。"
@@ -70,7 +70,6 @@ export function Recovery() {
 					</Button>
 				</div>
 			</form>
-			<hr className="rule" />
 			<p>
 				パスキーが使える方は<Link to="/login">通常のログイン</Link>へ。
 			</p>

@@ -141,12 +141,96 @@ const screens: Array<[name: string, go: (target: Page) => Promise<void>]> = [
 			await target.getByRole("region", { name: "検索結果" }).waitFor();
 		},
 	],
+	[
+		"07b-add-selected",
+		async (target) => {
+			await target.goto("/add");
+			await target.getByLabel("題名または著者").fill("猫");
+			await target.getByRole("button", { name: "探す", exact: true }).click();
+			await target.getByRole("region", { name: "検索結果" }).waitFor();
+			await target.getByRole("button", { name: /選ぶ/ }).nth(1).click();
+			await target.getByRole("button", { name: "選び直す" }).waitFor();
+		},
+	],
+	[
+		"07c-add-no-results",
+		async (target) => {
+			await target.goto("/add");
+			await target.getByLabel("題名または著者").fill("stub:empty");
+			await target.getByRole("button", { name: "探す", exact: true }).click();
+			await target.getByText(/見つかりませんでした/).waitFor();
+		},
+	],
+	[
+		"07d-add-service-error",
+		async (target) => {
+			await target.goto("/add");
+			await target.getByLabel("題名または著者").fill("stub:error");
+			await target.getByRole("button", { name: "探す", exact: true }).click();
+			await target.getByRole("alert").waitFor();
+		},
+	],
 	["08-reading-detail", async (target) => void (await target.goto(`/readings/${readingId}`))],
-	["09-settings", async (target) => void (await target.goto("/settings"))],
+	[
+		"08b-reading-detail-edit",
+		async (target) => {
+			await target.goto(`/readings/${readingId}`);
+			await target.getByText("編集", { exact: true }).click();
+			await target
+				.getByRole("region", { name: "公開設定" })
+				.getByRole("radio", { name: /非公開/ })
+				.check();
+		},
+	],
+	["09a-settings-profile", async (target) => void (await target.goto("/settings/profile"))],
+	[
+		"09b-settings-sharing",
+		async (target) => {
+			await target.goto("/settings/sharing");
+			await target
+				.getByRole("region", { name: "公開設定" })
+				.getByRole("button", { name: "変更" })
+				.click();
+			await target.getByRole("radio", { name: /非公開にする/ }).check();
+		},
+	],
+	[
+		"09c-settings-security",
+		async (target) => {
+			await target.goto("/settings/security");
+			await target.getByRole("list", { name: "登録済みのパスキー" }).waitFor();
+		},
+	],
+	[
+		"09c2-settings-passkey-delete-confirm",
+		async (target) => {
+			await target.goto("/settings/security");
+			await target.getByRole("list", { name: "登録済みのパスキー" }).waitFor();
+			await target.getByRole("button", { name: "パスキーを追加" }).waitFor();
+			// パスキーが1つだけのときは削除できない（押せない）ので、そのときは一覧だけを撮る
+			const remove = target.getByRole("button", { name: /を削除する$/ }).first();
+			if (await remove.isEnabled()) {
+				await remove.click();
+				await target.getByRole("dialog").waitFor();
+			}
+		},
+	],
+	[
+		"09d-settings-data-delete",
+		async (target) => {
+			await target.goto("/settings/data");
+			await target.getByRole("button", { name: "削除する…" }).click();
+			await target.getByRole("dialog").waitFor();
+		},
+	],
 	["10-public-profile", async (target) => void (await target.goto(`/users/${username}`))],
 	[
 		"11-embed-shelf",
 		async (target) => void (await target.goto(`/embed/users/${username}?view=shelf&limit=12`)),
+	],
+	[
+		"12-embed-reading",
+		async (target) => void (await target.goto(`/embed/users/${username}?view=reading&limit=6`)),
 	],
 ];
 

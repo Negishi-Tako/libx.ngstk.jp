@@ -21,7 +21,7 @@ export interface RecordedCall {
 	headers: Headers;
 }
 
-type Handler = (call: RecordedCall) => object;
+type Handler = (call: RecordedCall) => object | Promise<object>;
 
 /** `"GET /api/v1/me"` のようなキーで応答を決める。値がオブジェクトなら 200 の JSON として返す。 */
 export type Routes = Record<string, Handler | object>;
@@ -59,7 +59,7 @@ export function createMockApi(routes: Routes) {
 		calls.push(call);
 		const handler = table[`${call.method} ${call.path}`];
 		if (handler === undefined) return apiError("not_found");
-		const result = typeof handler === "function" ? (handler as Handler)(call) : handler;
+		const result = await (typeof handler === "function" ? (handler as Handler)(call) : handler);
 		return result instanceof Response ? result : json(result);
 	};
 
@@ -186,3 +186,12 @@ export function makeReading(overrides: Partial<Reading> = {}): Reading {
 export const ANONYMOUS: Routes = {
 	"GET /api/v1/me": () => apiError("unauthenticated"),
 };
+
+/** `aria-describedby` で結ばれた説明の文字（支援技術が、その要素に続けて読み上げるもの）。 */
+export function describedText(element: Element): string {
+	return (element.getAttribute("aria-describedby") ?? "")
+		.split(/\s+/)
+		.filter((id) => id !== "")
+		.map((id) => document.getElementById(id)?.textContent ?? "")
+		.join(" ");
+}

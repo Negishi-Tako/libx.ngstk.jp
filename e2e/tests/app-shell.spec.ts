@@ -7,7 +7,7 @@ test("トップページが表示され、スタイルが適用され、CSP 違�
 	await expect(page.getByRole("heading", { level: 1 })).toContainText("あなたの図書館になる");
 	await expect(page.getByRole("link", { name: "図書館をつくる" })).toBeVisible();
 	// スタイルシートが CSP に止められずに適用されている
-	await expect(page.locator(".site-main")).toHaveCSS("max-width", "1024px");
+	await expect(page.locator(".site-main")).toHaveCSS("max-width", "960px");
 	// フッター: 規約へのリンクと、NDL・openBD の利用表示
 	await expect(page.getByRole("link", { name: "利用規約" })).toHaveAttribute("href", "/terms");
 	await expect(page.getByRole("link", { name: "プライバシーポリシー" })).toHaveAttribute(

@@ -44,16 +44,20 @@ describe("公開ページ", () => {
 		expect(await screen.findByRole("heading", { name: '<b>読者</b> "A" の図書館' })).toBeDefined();
 		expect(container.querySelector("main b")).toBeNull();
 		expect(container.querySelector("main script")).toBeNull();
-		expect(screen.getByText("読了 2 冊")).toBeDefined();
+		expect(screen.getByText(/読了 2 冊/)).toBeDefined();
 		expect(screen.queryByText(/本人の内部の名前/)).toBeNull();
 
-		const shelf = await screen.findByRole("list", { name: "読み終えた本" });
+		// 読み終えた本は、読了日の年ごとの棚に、背で並ぶ
+		const shelf = await screen.findByRole("list", { name: "2026年に読み終えた本" });
 		expect(within(shelf).getAllByRole("listitem")).toHaveLength(2);
+		expect(shelf.querySelectorAll(".spine")).toHaveLength(2);
+		expect(shelf.querySelector("img")).toBeNull();
 		// 外部由来の文字列はリンクにしない（本はボタンで、押すと情報が開く）
 		expect(within(shelf).queryAllByRole("link")).toHaveLength(0);
 		fireEvent.click(within(shelf).getByRole("button", { name: /書影のある本/ }));
-		expect(await screen.findByText("ISBN 9784000000000")).toBeDefined();
-		expect(screen.getByText("2026年10月1日")).toBeDefined();
+		const dialog = await screen.findByRole("dialog", { name: "本の情報" });
+		expect(within(dialog).getByText("2026年10月1日 読了")).toBeDefined();
+		expect(dialog.querySelector("img")?.getAttribute("referrerpolicy")).toBe("no-referrer");
 
 		const paths = api.calls.map((call) => call.path);
 		expect(paths.filter((path) => path.startsWith("/api/v1/me/"))).toEqual([]);
@@ -94,7 +98,7 @@ describe("公開ページ", () => {
 			"GET /api/v1/public/users/test_reader/readings": { items: [], next_cursor: null },
 		});
 		renderApp({ path: "/users/Test_Reader", api });
-		expect(await screen.findByText("読了 2 冊")).toBeDefined();
+		expect(await screen.findByText(/読了 2 冊/)).toBeDefined();
 	});
 
 	it("非公開・不存在（404）は、区別のない「表示できません」", async () => {

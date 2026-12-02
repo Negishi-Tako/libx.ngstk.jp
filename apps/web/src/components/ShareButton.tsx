@@ -32,7 +32,7 @@ export function ShareButton({
 	});
 	if (!intent) return null;
 	return (
-		<div className="share">
+		<div className="stack">
 			<a
 				className={buttonClass("secondary")}
 				href={intent.intentUrl}
@@ -42,9 +42,9 @@ export function ShareButton({
 				X に投稿
 				<ExternalIcon />
 			</a>
-			<p className="share__note">
+			<p className="field__hint">
 				{intent.url
-					? "X の投稿画面が開きます。文面はそこで編集できます。図書館の URL が付きます。"
+					? "X の投稿画面が開きます。図書館の URL が付きます。"
 					: "X の投稿画面が開きます。図書館が非公開なので、URL は付きません。"}
 			</p>
 		</div>

@@ -403,6 +403,29 @@ function tagsOf(html: string): string[] {
 	return tags;
 }
 
+/** HTML を解釈して、現れた要素名・属性名・リンク先を集める（HTMLRewriter。ブラウザと同じく属性値の中は属性にしない）。 */
+async function parseHtml(
+	html: string,
+): Promise<{ tags: string[]; attributes: string[]; links: string[]; titles: string[] }> {
+	const tags: string[] = [];
+	const attributes: string[] = [];
+	const links: string[] = [];
+	const titles: string[] = [];
+	const rewriter = new HTMLRewriter().on("*", {
+		element(element) {
+			tags.push(element.tagName.toLowerCase());
+			for (const [rawName, value] of element.attributes) {
+				const name = (rawName ?? "").toLowerCase();
+				attributes.push(name);
+				if (name === "href" || name === "src") links.push(value ?? "");
+				if (name === "title") titles.push(value ?? "");
+			}
+		},
+	});
+	await rewriter.transform(new Response(html)).text();
+	return { tags, attributes, links, titles };
+}
+
 describe("エスケープ", () => {
 	const PAYLOADS = [
 		"<script>alert(1)</script>",
@@ -490,6 +513,20 @@ describe("エスケープ", () => {
 		expect(genericHtml).toContain('<meta property="og:url" content="http://localhost:8787/"');
 	});
 
+	it("陽性対照: 属性から抜け出した HTML なら、解釈の結果にイベント属性と script が現れる（下の検査が空振りしていない）", async () => {
+		const broken = await parseHtml(
+			'<ul><li class="embed-item" title="x" onmouseover="alert(1)">a</li><script>1</script></ul>',
+		);
+		expect(broken.attributes).toContain("onmouseover");
+		expect(broken.tags).toContain("script");
+		const escaped = await parseHtml(
+			'<ul><li class="embed-item" title="x&quot; onmouseover=&quot;alert(1)">a</li></ul>',
+		);
+		expect(escaped.attributes).toEqual(["class", "title"]);
+		// HTMLRewriter は属性値の文字参照を解かずに返す
+		expect(escaped.titles).toEqual(["x&quot; onmouseover=&quot;alert(1)"]);
+	});
+
 	it.each(PAYLOADS)(
 		"[SEC-12] 表示名・題名・著者に %j を入れても、/embed/* の HTML がエスケープされ、スクリプトが入らない",
 		async (payload) => {
@@ -509,7 +546,33 @@ describe("エスケープ", () => {
 				expect(html).not.toMatch(/<script/i);
 				expect(html).not.toMatch(/<svg/i);
 				expect(html).not.toMatch(/<b>/i);
-				expect(html).not.toMatch(/<[^>]*\son[a-z]+\s*=/i);
+				// 【検査を書き換えた理由（2026-12-02。レビューで重点的に見てほしい箇所）】
+				// 以前は「タグの中に on...= という文字が無い」ことを正規表現
+				// （/<[^>]*\son[a-z]+\s*=/i）で確かめていた。UI の作り直しで、埋め込みの背（<li>）に題名の全文を
+				// title 属性で入れるようになった（背の文字は16文字で切るため）。すると、題名が
+				// `x" onmouseover="alert(3)` のとき、出力は正しくエスケープされた
+				// `<li title="x&quot; onmouseover=&quot;alert(3) ／ ...">` になるが、タグの中に
+				// ` onmouseover=` という文字があるので、正規表現は失敗する（誤検知）。
+				// そこで、HTML をパーサ（HTMLRewriter）で解釈し、**実際に属性になった名前**を調べる形に替えた。
+				// 属性値の中の文字は属性にならないので、エスケープが効いていれば on* は現れない。
+				// エスケープが壊れて属性から抜け出した場合に、この検査が反応することは、上の「陽性対照」で確かめている。
+				// 検査の範囲は以前より広い（全要素の全属性名、要素名、href / src の行き先）。
+				// title 属性そのものが抜け出していないことは、下の `<li class="embed-item" title="[^"]*">` で確かめる
+				const parsed = await parseHtml(html);
+				expect(parsed.tags).not.toContain("script");
+				expect(parsed.tags).not.toContain("svg");
+				expect(parsed.tags).not.toContain("b");
+				expect(parsed.attributes.filter((name) => /^on/i.test(name))).toEqual([]);
+				expect(parsed.attributes).not.toContain("style");
+				expect(parsed.attributes).not.toContain("srcdoc");
+				expect(parsed.tags.filter((tag) => tag === "img").length).toBeLessThanOrEqual(1);
+				// 背の title 属性（題名の全文）は、値の中に引用符があっても属性から抜け出していない
+				if (path === ROUTES.embedShelf(owner.user.username)) {
+					expect(parsed.titles.length).toBe(1);
+					expect(parsed.titles[0]).toContain("／");
+					expect(html).toMatch(/<li class="embed-item" title="[^"]*">/);
+				}
+				expect(parsed.links.every((href) => /^(https?:\/\/|\/)/.test(href))).toBe(true);
 				expect(html).not.toMatch(/javascript:/i);
 				expect(html).not.toMatch(/\sstyle\s*=/i);
 				// img は書影のものだけ（1つ以下）で、src は許可ホスト

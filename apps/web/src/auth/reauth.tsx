@@ -70,10 +70,16 @@ export function ReauthProvider({ children }: { children: ReactNode }) {
 	return (
 		<ReauthContext.Provider value={value}>
 			{children}
-			<Dialog open={open} title="本人確認" onClose={cancel}>
-				<p>
-					この操作を続けるには、パスキーでもう一度本人確認をしてください。確認は10分間有効です。
-				</p>
+			<Dialog
+				open={open}
+				title="本人確認"
+				onClose={cancel}
+				description={
+					<p>
+						この操作を続けるには、パスキーでもう一度本人確認をしてください。確認は10分間有効です。
+					</p>
+				}
+			>
 				<ErrorNotice error={confirm.error} />
 				<div className="dialog__actions">
 					<Button onClick={cancel}>やめる</Button>

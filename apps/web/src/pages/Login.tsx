@@ -32,7 +32,7 @@ export function Login() {
 	if (state.status === "authenticated" && !login.pending) return <Redirect to={next} />;
 
 	return (
-		<div className="narrow">
+		<div className="page page--narrow">
 			<PageHeader title="ログイン" lead="登録したパスキーでログインします。" />
 			{passkeys.isSupported() ? null : (
 				<Notice tone="warning">
@@ -49,7 +49,6 @@ export function Login() {
 					ユーザーネームの入力は要りません。端末が、このサイトに登録したパスキーを表示します。
 				</p>
 			</div>
-			<hr className="rule" />
 			<ul className="plain-list">
 				<li>
 					パスキーを使えなくなったときは、<Link to="/recovery">復旧コードでログイン</Link>

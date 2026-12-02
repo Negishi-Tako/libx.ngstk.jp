@@ -48,7 +48,7 @@ export function readingDateError(value: {
 	return null;
 }
 
-/** 本を選んだ後の「読み始める／読了として登録する」フォーム。 */
+/** 本を選んだ後の「読み始める／読み終えた本として登録する」フォーム。 */
 export function ReadingForm({
 	onSubmit,
 	pending,
@@ -63,9 +63,10 @@ export function ReadingForm({
 	const [startedOn, setStartedOn] = useState(todayLocal);
 	const [finishedOn, setFinishedOn] = useState(todayLocal);
 	const [startedOnForFinished, setStartedOnForFinished] = useState("");
-	const [visibility, setVisibility] = useState<Visibility>("public");
+	const [isPrivate, setIsPrivate] = useState(false);
 	const [touched, setTouched] = useState(false);
 
+	const visibility = isPrivate ? "private" : "public";
 	const value: ReadingFormValue =
 		status === "reading"
 			? { status, visibility, ...(startedOn ? { started_on: startedOn } : {}) }
@@ -91,16 +92,8 @@ export function ReadingForm({
 				value={status}
 				onChange={setStatus}
 				options={[
-					{
-						value: "reading",
-						label: "読み始める",
-						description: "「いま読んでいる本」に入ります。",
-					},
-					{
-						value: "finished",
-						label: "読み終えた本として登録する",
-						description: "本棚に並びます。読み始めた日は空のままでも登録できます。",
-					},
+					{ value: "reading", label: "読み始める" },
+					{ value: "finished", label: "読み終えた本として登録する" },
 				]}
 			/>
 			{status === "reading" ? (
@@ -157,13 +150,20 @@ export function ReadingForm({
 					{dateError}
 				</p>
 			) : null}
-			<ChoiceGroup
-				legend="この記録の公開設定"
-				name="visibility"
-				value={visibility}
-				onChange={setVisibility}
-				options={READING_VISIBILITY_OPTIONS}
-			/>
+			<div className="field">
+				<label className="check">
+					<input
+						type="checkbox"
+						checked={isPrivate}
+						onChange={(event) => setIsPrivate(event.target.checked)}
+						aria-describedby={`${id}-private-hint`}
+					/>
+					<span>この記録を非公開にする</span>
+				</label>
+				<p className="field__hint" id={`${id}-private-hint`}>
+					図書館を公開していても、この本は自分にしか見えません。あとから変えられます。
+				</p>
+			</div>
 			<ErrorNotice error={error} />
 			<div className="button-row">
 				<Button type="submit" variant="primary" pending={pending}>

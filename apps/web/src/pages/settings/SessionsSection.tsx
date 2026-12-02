@@ -13,19 +13,19 @@ function SessionRow({ session, onRevoked }: { session: SessionItem; onRevoked: (
 	});
 	const name = session.user_agent_summary === "" ? "不明な端末" : session.user_agent_summary;
 	return (
-		<li className="row">
-			<div className="row__main">
-				<p className="row__title">
+		<li className="row row--item">
+			<div className="row__value">
+				<p className="user-text">
 					{name}
-					{session.current ? <span className="tag tag--reading">この端末</span> : null}
+					{session.current ? <span className="tag">この端末</span> : null}
 				</p>
 				<p className="row__meta">
 					{session.auth_method === "passkey" ? "パスキーでログイン" : "復旧コードでログイン"}
-					{` ・ ログイン ${formatTimestamp(session.created_at)} ・ 最後の利用 ${formatTimestamp(session.last_seen_at)}`}
+					{` ・ ${formatTimestamp(session.created_at)} ・ 最後の利用 ${formatTimestamp(session.last_seen_at)}`}
 				</p>
 			</div>
-			{session.current ? null : (
-				<div className="row__actions">
+			<div className="row__actions">
+				{session.current ? null : (
 					<Button
 						small
 						pending={revoke.pending}
@@ -34,9 +34,13 @@ function SessionRow({ session, onRevoked }: { session: SessionItem; onRevoked: (
 					>
 						ログアウトさせる
 					</Button>
+				)}
+			</div>
+			{revoke.error ? (
+				<div className="row__panel">
+					<ErrorNotice error={revoke.error} />
 				</div>
-			)}
-			<ErrorNotice error={revoke.error} />
+			) : null}
 		</li>
 	);
 }
@@ -51,11 +55,7 @@ export function SessionsSection() {
 	const items = sessions.state.status === "ready" ? sessions.state.data.items : [];
 
 	return (
-		<Section
-			title="ログイン中の端末"
-			id="sessions"
-			description={<p>心当たりのないログインがあれば、ログアウトさせてください。</p>}
-		>
+		<Section title="ログイン中の端末" id="sessions">
 			{sessions.state.status === "loading" ? <Loading /> : null}
 			{sessions.state.status === "error" ? <ErrorNotice error={sessions.state.error} /> : null}
 			{sessions.state.status === "ready" ? (

@@ -22,7 +22,7 @@ import { Link, matchPath, Redirect, RouterProvider, useLocation } from "./router
 function NotFound() {
 	useDocumentTitle("ページが見つかりません");
 	return (
-		<div className="narrow">
+		<div className="page page--narrow">
 			<PageHeader title="ページが見つかりません" />
 			<p>URL が違っているか、ページが無くなっています。</p>
 			<p>
@@ -50,7 +50,7 @@ function RequireAuth({
 	if (state.status === "loading") return <Loading />;
 	if (state.status === "unavailable") {
 		return (
-			<div className="narrow">
+			<div className="page page--narrow">
 				<PageHeader title="読み込めませんでした" />
 				<ErrorNotice error={state.error} />
 				<Button onClick={() => void refresh()}>もう一度試す</Button>
@@ -113,10 +113,11 @@ function Routes() {
 			</RequireAuth>
 		);
 	}
-	if (matchPath("/settings", pathname)) {
+	params = matchPath("/settings/:area", pathname);
+	if (params || matchPath("/settings", pathname)) {
 		return (
 			<RequireAuth>
-				<Settings />
+				<Settings area={params?.area} />
 			</RequireAuth>
 		);
 	}

@@ -1,9 +1,9 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, Ref } from "react";
 import { useId } from "react";
 import { errorMessage } from "../api/call";
 import { passkeyErrorMessage } from "../auth/passkeys";
 
-type ButtonVariant = "primary" | "secondary" | "danger" | "quiet";
+type ButtonVariant = "primary" | "secondary" | "danger" | "danger-quiet" | "quiet";
 
 export function buttonClass(variant: ButtonVariant = "secondary", small = false): string {
 	return `button button--${variant}${small ? " button--small" : ""}`;
@@ -19,6 +19,7 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 	 * 押した直後にこの状態になるボタン（保存ボタン）で、フォーカスがページから失われないようにする。
 	 */
 	inactive?: boolean;
+	ref?: Ref<HTMLButtonElement>;
 };
 
 /**
@@ -63,19 +64,26 @@ export function Button({
 
 type NoticeTone = "info" | "success" | "warning" | "error";
 
+/**
+ * お知らせ。面の色は使わず、左の線で示す。注意・失敗（warning / error）は危険色の線にする。
+ */
 export function Notice({
 	tone = "info",
 	title,
 	children,
 	role,
+	id,
 }: {
 	tone?: NoticeTone;
 	title?: string;
 	children: ReactNode;
 	role?: "alert" | "status";
+	/** 操作するボタンなどから `aria-describedby` で結ぶときに付ける。 */
+	id?: string;
 }) {
+	const danger = tone === "warning" || tone === "error";
 	return (
-		<div className={`notice notice--${tone}`} role={role}>
+		<div className={`notice${danger ? " notice--danger" : ""}`} role={role} id={id}>
 			{title ? <p className="notice__title">{title}</p> : null}
 			<div className="notice__body">{children}</div>
 		</div>
@@ -95,7 +103,6 @@ export function ErrorNotice({ error }: { error: unknown }) {
 export function Loading({ label = "読み込んでいます…" }: { label?: string }) {
 	return (
 		<p className="loading" role="status">
-			<span className="loading__dot" aria-hidden="true" />
 			{label}
 		</p>
 	);
@@ -199,40 +206,35 @@ export function PageHeader({
 	actions?: ReactNode;
 }) {
 	return (
-		<header className="page-header">
+		<header className="page-head">
 			<div>
-				<h1 className="page-header__title">{title}</h1>
-				{lead ? <p className="page-header__lead">{lead}</p> : null}
+				<h1 className="user-text">{title}</h1>
+				{lead ? <p className="page-head__lead">{lead}</p> : null}
 			</div>
-			{actions ? <div className="page-header__actions">{actions}</div> : null}
+			{actions ? <div className="button-row">{actions}</div> : null}
 		</header>
 	);
 }
 
+/** 画面の中の1区画。枠や面では囲まず、見出しの下の線と余白で区切る。 */
 export function Section({
 	title,
 	description,
 	children,
 	id,
-	tone,
 }: {
 	title: string;
 	description?: ReactNode;
 	children: ReactNode;
 	id?: string;
-	tone?: "danger";
 }) {
 	const headingId = useId();
 	return (
-		<section
-			className={`panel${tone ? ` panel--${tone}` : ""}`}
-			aria-labelledby={headingId}
-			id={id}
-		>
-			<h2 className="panel__title" id={headingId}>
+		<section className="section" aria-labelledby={headingId} id={id}>
+			<h2 className="section__title" id={headingId}>
 				{title}
 			</h2>
-			{description ? <div className="panel__description">{description}</div> : null}
+			{description ? <div className="muted small">{description}</div> : null}
 			{children}
 		</section>
 	);

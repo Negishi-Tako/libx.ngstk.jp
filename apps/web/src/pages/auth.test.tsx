@@ -26,10 +26,10 @@ describe("ログイン後の遷移先", () => {
 describe("未ログイン時の誘導", () => {
 	it("ログインが要る画面を開くと、戻り先つきでログイン画面に移る", async () => {
 		const api = createMockApi(ANONYMOUS);
-		renderApp({ path: "/settings", api });
+		renderApp({ path: "/settings/data", api });
 		expect(await screen.findByRole("heading", { name: "ログイン" })).toBeDefined();
 		expect(window.location.pathname).toBe("/login");
-		expect(new URLSearchParams(window.location.search).get("next")).toBe("/settings");
+		expect(new URLSearchParams(window.location.search).get("next")).toBe("/settings/data");
 	});
 
 	it("トップは未ログインでも表示され、フッターに規約と出典がある", async () => {
@@ -72,7 +72,7 @@ describe("ログイン", () => {
 
 		fireEvent.click(await screen.findByRole("button", { name: /パスキーでログイン/ }));
 		expect(await screen.findByRole("heading", { name: "設定" })).toBeDefined();
-		expect(window.location.pathname).toBe("/settings");
+		expect(window.location.pathname).toBe("/settings/profile");
 		expect(state.got).toBe(1);
 		// 状態を変えるリクエストには Content-Type: application/json が付く
 		const verify = api.callsTo("POST /api/v1/auth/passkey/login/verify")[0];

@@ -22,7 +22,10 @@ export function RecoveryPasskey() {
 		if (!labelCheck.ok) return;
 		await addPasskey(labelCheck.value);
 		await refresh();
-		navigate("/settings", { replace: true, state: { notice: "passkey_added_after_recovery" } });
+		navigate("/settings/security", {
+			replace: true,
+			state: { notice: "passkey_added_after_recovery" },
+		});
 	});
 
 	if (me.session_scope !== "recovery" && !add.pending) return <Redirect to="/" />;
@@ -33,7 +36,7 @@ export function RecoveryPasskey() {
 	};
 
 	return (
-		<div className="narrow">
+		<div className="page page--narrow">
 			<PageHeader
 				title="新しいパスキーを追加してください"
 				lead={`@${me.username} として、復旧コードでログインしています。`}

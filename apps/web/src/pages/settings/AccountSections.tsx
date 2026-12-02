@@ -4,7 +4,8 @@ import { call } from "../../api/call";
 import { useApi } from "../../app/services";
 import { ReauthCancelledError, useReauth } from "../../auth/reauth";
 import { useMe, useSession } from "../../auth/session";
-import { Button, ErrorNotice, Notice, Section, TextField } from "../../components/ui";
+import { Dialog } from "../../components/Dialog";
+import { Button, ErrorNotice, Section, TextField } from "../../components/ui";
 import { todayLocal } from "../../lib/dates";
 import { useAction } from "../../lib/hooks";
 import { useNavigate } from "../../router/router";
@@ -34,35 +35,43 @@ export function ExportSection() {
 		setDone(true);
 	});
 	return (
-		<Section
-			title="データのエクスポート"
-			id="export"
-			description={
-				<p>
-					あなたが入力した内容（プロフィール、読書記録、手入力した本、パスキーの名前）を JSON
-					ファイルで保存します。
-				</p>
-			}
-		>
-			<ErrorNotice error={exportData.error} />
-			<div className="button-row">
-				<Button pending={exportData.pending} onClick={() => void exportData.run()}>
-					エクスポートする
-				</Button>
-				<span className="field__status" role="status">
-					{done ? "ファイルを保存しました" : ""}
-				</span>
-			</div>
+		<Section title="エクスポート" id="export">
+			<ul className="rows">
+				<li className="row">
+					<span className="row__label">自分のデータ</span>
+					<span className="row__value">
+						JSON ファイルで保存
+						<span className="tag" role="status">
+							{done ? "ファイルを保存しました" : ""}
+						</span>
+					</span>
+					<span className="row__actions">
+						<Button small pending={exportData.pending} onClick={() => void exportData.run()}>
+							エクスポートする
+						</Button>
+					</span>
+					{exportData.error ? (
+						<div className="row__panel">
+							<ErrorNotice error={exportData.error} />
+						</div>
+					) : null}
+				</li>
+			</ul>
 		</Section>
 	);
 }
 
+/**
+ * アカウントの削除。ふだんは1行だけ出し、不可逆であることなどの告知は、
+ * 実行の直前（確認ダイアログ）にまとめて出す。
+ */
 export function DeleteAccountSection() {
 	const v1 = useApi();
 	const me = useMe();
 	const { clear } = useSession();
 	const withReauth = useReauth();
 	const navigate = useNavigate();
+	const [open, setOpen] = useState(false);
 	const [confirm, setConfirm] = useState("");
 	const matches = confirm.trim().toLowerCase() === me.username;
 
@@ -82,43 +91,69 @@ export function DeleteAccountSection() {
 		event.preventDefault();
 		if (matches) void remove.run();
 	};
+	const close = () => {
+		setOpen(false);
+		setConfirm("");
+		remove.clearError();
+	};
 
 	return (
-		<Section title="アカウントを削除する" id="delete-account" tone="danger">
-			<Notice tone="warning" title="削除すると元に戻せません">
-				<ul className="plain-list">
-					<li>読書記録、手入力した本、パスキー、復旧コードを、ただちにすべて削除します。</li>
-					<li>
-						<strong>
-							ユーザーネーム @{me.username} は、あなたを含め誰も二度と使えなくなります。
-						</strong>
-						（過去のリンクが別人のページを指さないようにするためです）
-					</li>
-					<li>
-						<strong>すでに X に投稿した内容は、libx からは消せません。</strong>
-						必要なら、X の側で削除してください。埋め込み先やアーカイブに残ったものも消せません。
-					</li>
-					<li>必要なら、先にデータをエクスポートしてください。</li>
-				</ul>
-			</Notice>
-			<form className="form" onSubmit={submit} noValidate>
-				<TextField
-					label={`確認のため、ユーザーネーム（${me.username}）を入力してください`}
-					name="confirm_username"
-					value={confirm}
-					onChange={(event) => setConfirm(event.target.value)}
-					autoComplete="off"
-					autoCapitalize="none"
-					spellCheck={false}
-					maxLength={64}
-				/>
-				<ErrorNotice error={remove.error} />
-				<div className="button-row">
-					<Button type="submit" variant="danger" pending={remove.pending} disabled={!matches}>
-						アカウントを削除する
-					</Button>
-				</div>
-			</form>
+		<Section title="アカウントの削除" id="delete-account">
+			<ul className="rows">
+				<li className="row">
+					<span className="row__label">アカウント</span>
+					<span className="row__value">すべてのデータを削除します（元に戻せません）</span>
+					<span className="row__actions">
+						<Button small variant="danger" onClick={() => setOpen(true)}>
+							削除する…
+						</Button>
+					</span>
+				</li>
+			</ul>
+
+			<Dialog
+				open={open}
+				title="アカウントを削除しますか"
+				onClose={close}
+				description={
+					<ul className="plain-list small">
+						<li>
+							読書記録、手入力した本、パスキー、復旧コードを、ただちにすべて削除します。元に戻せません。
+						</li>
+						<li>
+							<strong>
+								ユーザーネーム @{me.username} は、あなたを含め誰も二度と使えなくなります。
+							</strong>
+							（過去のリンクが別人のページを指さないようにするためです）
+						</li>
+						<li>
+							<strong>すでに X に投稿した内容は、libx からは消せません。</strong>
+							必要なら、X の側で削除してください。埋め込み先やアーカイブに残ったものも消せません。
+						</li>
+						<li>必要なら、先に「エクスポート」でデータを保存してください。</li>
+					</ul>
+				}
+			>
+				<form className="form" onSubmit={submit} noValidate>
+					<TextField
+						label={`確認のため、ユーザーネーム（${me.username}）を入力してください`}
+						name="confirm_username"
+						value={confirm}
+						onChange={(event) => setConfirm(event.target.value)}
+						autoComplete="off"
+						autoCapitalize="none"
+						spellCheck={false}
+						maxLength={64}
+					/>
+					<ErrorNotice error={remove.error} />
+					<div className="dialog__actions">
+						<Button onClick={close}>やめる</Button>
+						<Button type="submit" variant="danger" pending={remove.pending} disabled={!matches}>
+							アカウントを削除する
+						</Button>
+					</div>
+				</form>
+			</Dialog>
 		</Section>
 	);
 }

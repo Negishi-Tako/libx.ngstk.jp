@@ -2,7 +2,7 @@ import type { TextRejection, UsernameRejection } from "@libx/shared";
 import { LIMITS, USERNAME_MAX_LENGTH, USERNAME_MIN_LENGTH } from "@libx/shared";
 import type { ApiError } from "../api/call";
 
-export const USERNAME_HINT = `半角の英小文字・数字・アンダースコア（_）で ${USERNAME_MIN_LENGTH}〜${USERNAME_MAX_LENGTH} 文字。先頭は英数字。あとから変更できません。`;
+export const USERNAME_HINT = `半角の英小文字・数字・_ で ${USERNAME_MIN_LENGTH}〜${USERNAME_MAX_LENGTH} 文字。図書館の URL になり、あとから変更できません。`;
 
 export function usernameMessage(reason: UsernameRejection | "unavailable"): string {
 	switch (reason) {

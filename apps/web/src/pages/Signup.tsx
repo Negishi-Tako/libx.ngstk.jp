@@ -195,7 +195,7 @@ function SignupForm({
 	};
 
 	return (
-		<div className="narrow">
+		<div className="page page--narrow">
 			<PageHeader
 				title="図書館をつくる"
 				lead="メールアドレスもパスワードも要りません。この端末のパスキーで登録します。"
@@ -219,7 +219,7 @@ function SignupForm({
 					spellCheck={false}
 					maxLength={64}
 					required
-					hint={<>{USERNAME_HINT}図書館の URL（/users/ユーザーネーム）に使われます。</>}
+					hint={USERNAME_HINT}
 					error={usernameError}
 					status={
 						availability.status === "checking"
@@ -315,7 +315,6 @@ function SignupForm({
 					</p>
 				) : null}
 			</form>
-			<hr className="rule" />
 			<p>
 				すでに登録している方は<Link to="/login">ログイン</Link>してください。
 			</p>
@@ -334,7 +333,7 @@ function CodesStep({
 }) {
 	const [saved, setSaved] = useState(false);
 	return (
-		<div className="narrow">
+		<div className="page page--narrow">
 			<PageHeader
 				title="復旧コードを保管してください"
 				lead={`@${username} の登録が完了しました。続ける前に、復旧コードを保管してください。`}
@@ -374,7 +373,7 @@ function WelcomeStep({ username }: { username: string }) {
 	});
 
 	return (
-		<div className="narrow">
+		<div className="page page--narrow">
 			<PageHeader title="ようこそ" lead={`@${username} の図書館ができました。`} />
 			<div className="form">
 				<ChoiceGroup
@@ -400,7 +399,7 @@ function WelcomeStep({ username }: { username: string }) {
 				<Notice tone="info" title="パスキーをもう1つ追加しておくと安心です">
 					<p>
 						別の端末やセキュリティキーにもパスキーを登録しておくと、この端末を失くしてもログインできます。
-						設定の「パスキー」から追加できます。
+						設定の「ログインと安全」から追加できます。
 					</p>
 				</Notice>
 				<ErrorNotice error={finish.error} />
@@ -415,8 +414,8 @@ function WelcomeStep({ username }: { username: string }) {
 					<Button pending={finish.pending} onClick={() => void finish.run("/")}>
 						本棚を見る
 					</Button>
-					<Link className={buttonClass("quiet")} to="/settings">
-						設定を開く
+					<Link className={buttonClass("quiet")} to="/settings/security">
+						パスキーを追加する
 					</Link>
 				</div>
 			</div>

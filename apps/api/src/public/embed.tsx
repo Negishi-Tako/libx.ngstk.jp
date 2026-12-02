@@ -1,5 +1,5 @@
 import type { EmbedQuery } from "@libx/shared";
-import { EMBED_CSS_PATH, safeCoverUrl } from "@libx/shared";
+import { authorsText, EMBED_CSS_PATH, safeCoverUrl, spineText, spineTone } from "@libx/shared";
 import type { PublicProfile, PublicReadingRow } from "./publicQueries";
 
 /**
@@ -8,7 +8,9 @@ import type { PublicProfile, PublicReadingRow } from "./publicQueries";
  * - **JavaScript を含めない**（`<script>` もイベント属性も書かない）
  * - スタイルは `/assets/embed.css` だけ（インラインスタイルを書かない。CSP は style-src 'self'）
  * - 手入力の文字列（題名・著者・表示名）はリンクにしない
- * - 書影は許可ホストの https だけ。無い本は背表紙のデザイン（題名を縦に出す）
+ * - 読み終えた本（view=shelf）は、書影があっても出さず「背」を棚に並べる。厚さ・高さは全部同じ、色は出版社ごと
+ *   （shared の spine.ts。画面と同じ決まり）。読んでいる本（view=reading）は表紙を見せる
+ * - 書影は許可ホストの https だけ
  * - 寸法は packages/shared/src/embed.ts の EMBED_LAYOUT と対応している
  */
 interface Shell {
@@ -51,26 +53,61 @@ function Footer({ origin, href }: { origin: string; href: string }) {
 	);
 }
 
-function Cover({ row, coverHosts }: { row: PublicReadingRow; coverHosts: readonly string[] }) {
-	const cover = safeCoverUrl(row.coverUrl, coverHosts);
-	if (cover !== undefined) {
-		return (
-			<img
-				class="embed-cover"
-				src={cover}
-				alt=""
-				width="96"
-				height="136"
-				loading="lazy"
-				decoding="async"
-				referrerpolicy="no-referrer"
-			/>
-		);
-	}
+/** 読み終えた本（shelf）の1冊。書影があっても出さず、背だけを棚に並べる（背の決まりは shared の spine.ts）。 */
+function SpineItem({ row }: { row: PublicReadingRow }) {
+	const text = spineText(row.title, row.authors);
+	const tone = spineTone(row.isbn13);
+	const authors = authorsText(row.authors);
 	return (
-		<span class="embed-cover embed-spine" aria-hidden="true">
-			<span class="embed-spine-title">{row.title}</span>
-		</span>
+		<li class="embed-item" title={authors !== "" ? `${row.title} ／ ${authors}` : row.title}>
+			<span
+				class={`embed-spine${text.latin ? " embed-spine-latin" : ""}${tone === null ? "" : ` tone-${tone}`}`}
+				aria-hidden="true"
+			>
+				<span class="embed-spine-title">{text.title}</span>
+				{text.author !== "" ? <span class="embed-spine-author">{text.author}</span> : null}
+			</span>
+			{/* 背には全文が入らないので、読み上げ用に題名・著者・読了日を置く */}
+			<span class="embed-sr">
+				{row.title}
+				{authors !== "" ? `（${authors}）` : ""}
+				{row.finishedOn !== null ? `、${row.finishedOn} 読了` : ""}
+			</span>
+		</li>
+	);
+}
+
+/** 読んでいる本（reading）の1冊。表紙を見せる。書影が無い・許可ホスト外なら、同じ枠に出版社の色の面。 */
+function CoverItem({ row, coverHosts }: { row: PublicReadingRow; coverHosts: readonly string[] }) {
+	const cover = safeCoverUrl(row.coverUrl, coverHosts);
+	const tone = spineTone(row.isbn13);
+	return (
+		<li class="embed-item">
+			{cover !== undefined ? (
+				<img
+					class="embed-cover"
+					src={cover}
+					alt=""
+					width="48"
+					height="72"
+					loading="lazy"
+					decoding="async"
+					referrerpolicy="no-referrer"
+				/>
+			) : (
+				<span
+					class={`embed-cover embed-cover-plain${tone === null ? "" : ` tone-${tone}`}`}
+					aria-hidden="true"
+				/>
+			)}
+			<span class="embed-text">
+				<span class="embed-title">{row.title}</span>
+				{row.authors.length > 0 ? (
+					<span class="embed-authors">{authorsText(row.authors)}</span>
+				) : null}
+				{row.startedOn !== null ? <span class="embed-date">{row.startedOn} から</span> : null}
+			</span>
+		</li>
 	);
 }
 
@@ -83,37 +120,28 @@ export function EmbedPage(props: {
 }) {
 	const { profile, query, rows, origin } = props;
 	const profileUrl = `${origin}/users/${profile.username}`;
-	const heading = query.view === "shelf" ? "読んだ本" : "読んでいる本";
+	const counts =
+		query.view === "shelf"
+			? `読了 ${profile.finishedCount} 冊`
+			: `読書中 ${profile.readingCount} 冊`;
 	return (
 		<Document origin={origin} theme={query.theme} title={`${profile.displayName} の図書館 | libx`}>
 			<main class={`embed embed-${query.view}`}>
 				<header class="embed-header">
 					<h1 class="embed-name">{profile.displayName}</h1>
-					<p class="embed-counts">
-						{heading}（読了 {profile.finishedCount} 冊・読書中 {profile.readingCount} 冊）
-					</p>
+					<p class="embed-counts">{counts}</p>
 				</header>
 				{rows.length === 0 ? (
 					<p class="embed-empty">まだ本がありません。</p>
 				) : (
 					<ul class="embed-list">
-						{rows.map((row) => (
-							<li class="embed-item">
-								<Cover row={row} coverHosts={props.coverHosts} />
-								<span class="embed-text">
-									<span class="embed-title">{row.title}</span>
-									{row.authors.length > 0 ? (
-										<span class="embed-authors">{row.authors.join("、")}</span>
-									) : null}
-									{query.view === "reading" && row.startedOn !== null ? (
-										<span class="embed-date">{row.startedOn} から</span>
-									) : null}
-									{query.view === "shelf" && row.finishedOn !== null ? (
-										<span class="embed-date">{row.finishedOn} 読了</span>
-									) : null}
-								</span>
-							</li>
-						))}
+						{rows.map((row) =>
+							query.view === "shelf" ? (
+								<SpineItem row={row} />
+							) : (
+								<CoverItem row={row} coverHosts={props.coverHosts} />
+							),
+						)}
 					</ul>
 				)}
 				<Footer origin={origin} href={profileUrl} />

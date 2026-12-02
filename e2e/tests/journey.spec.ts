@@ -34,9 +34,9 @@ function escapeRegExp(value: string): string {
 	return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** 検索結果の「この本を選ぶ（題名）」ボタンの名前。 */
+/** 検索結果の「選ぶ（題名）」ボタンの名前。 */
 function pickButton(title: string): RegExp {
-	return new RegExp(`この本を選ぶ\\s*（${escapeRegExp(title)}）`);
+	return new RegExp(`選ぶ\\s*（${escapeRegExp(title)}）`);
 }
 
 const DISPLAY_NAME = 'E2E <b>読者</b> "A"';
@@ -78,21 +78,21 @@ test.describe
 			return new URL(href ?? "");
 		}
 
-		/** 設定画面で図書館の公開設定を選び、「保存する」で確定する。 */
+		/** 設定の「公開と埋め込み」で、図書館の公開設定を「変更」→ 選ぶ →「保存する」で確定する。 */
 		async function setProfileVisibility(target: Page, visibility: "public" | "private") {
-			await target.goto("/settings");
+			await target.goto("/settings/sharing");
 			const section = target.getByRole("region", { name: "公開設定" });
-			const choice = section.getByRole("radio", {
-				name: visibility === "public" ? /公開する/ : /非公開にする/,
-			});
-			// すでにその設定なら、保存するものが無い（保存ボタンは押せない状態）
-			if (!(await choice.isChecked())) {
-				await choice.check();
+			const wanted = visibility === "public" ? "公開中です。" : "いまは非公開です。";
+			await expect(section.getByText(/公開中です。|いまは非公開です。/)).toBeVisible();
+			// すでにその設定なら、変えるものが無い
+			if ((await section.getByText(wanted).count()) === 0) {
+				await section.getByRole("button", { name: "変更" }).click();
+				await section
+					.getByRole("radio", { name: visibility === "public" ? /公開する/ : /非公開にする/ })
+					.check();
 				await section.getByRole("button", { name: "公開設定を保存する" }).click();
 			}
-			await expect(
-				section.getByText(visibility === "public" ? "公開中です。" : "いまは非公開です。"),
-			).toBeVisible();
+			await expect(section.getByText(wanted)).toBeVisible();
 		}
 
 		/** そのページが開いているあいだに呼んだ API（`/api/...`）のパスを集める。 */
@@ -153,6 +153,9 @@ test.describe
 			await expect(page.getByRole("button", { name: "次へ進む" })).toBeDisabled();
 			await finishOnboarding(page);
 			await expect(page.getByRole("heading", { name: `${DISPLAY_NAME} の図書館` })).toBeVisible();
+			// 図書館が非公開のあいだは、見出しの横に「非公開」とだけ出す（公開ページへのリンクは無い）
+			await expect(page.locator(".page-head").getByText("非公開", { exact: true })).toBeVisible();
+			await expect(page.getByRole("link", { name: "公開ページ" })).toHaveCount(0);
 
 			await page.getByRole("button", { name: "ログアウト" }).click();
 			await expect(page.getByRole("link", { name: "図書館をつくる" })).toBeVisible();
@@ -195,7 +198,7 @@ test.describe
 			// 読書中の一覧に出る
 			await page.goto("/");
 			await page
-				.getByRole("region", { name: "いま読んでいる本" })
+				.getByRole("region", { name: "読んでいる本" })
 				.getByRole("link", { name: new RegExp(STUB.withIsbn.title) })
 				.click();
 
@@ -225,14 +228,15 @@ test.describe
 			await page.getByRole("button", { name: "読み終えた本として登録する" }).click();
 
 			await expect(page.getByText(/読み終えた本として登録しました/)).toBeVisible();
-			await expect(page.getByText("手入力の本")).toBeVisible();
-			await expect(page.getByText("読み始めた日", { exact: true })).toHaveCount(0);
+			// 読み始めた日は入れていない（「読了 ・ 日付」だけで、「〜から」が付かない）
+			await expect(page.locator(".reading-head")).toContainText("読了 ・ ");
+			await expect(page.locator(".reading-head")).not.toContainText("から");
 
-			// 書影の無い本は、背表紙のデザインで棚に並ぶ
+			// 読み終えた本は、背を向けて棚に並ぶ
 			await page.goto("/");
 			const book = page.getByRole("link", { name: new RegExp(STUB.withoutIsbn.title) });
 			await expect(book).toBeVisible();
-			await expect(book.locator(".book--spine")).toBeVisible();
+			await expect(book.locator(".spine")).toBeVisible();
 
 			// ISBN を入力して登録する（書影 URL つき、題名に記号を含む本）。読書中にしておく
 			await page.goto("/add");
@@ -246,7 +250,7 @@ test.describe
 			).toBeVisible();
 			expect(await page.locator("main h1 b").count()).toBe(0);
 			// 書影が表示されている（img-src の CSP に止められていない）
-			const cover = page.locator(".reading-head__figure img");
+			const cover = page.locator(".reading-head .cover img");
 			await expect(cover).toHaveAttribute(
 				"src",
 				`https://cover.openbd.jp/${STUB.withCover.isbn13}.jpg`,
@@ -261,7 +265,7 @@ test.describe
 				page.getByRole("list", { name: /年に読み終えた本$/ }).getByRole("listitem"),
 			).toHaveCount(2);
 			await expect(
-				page.getByRole("region", { name: "いま読んでいる本" }).getByRole("listitem"),
+				page.getByRole("region", { name: "読んでいる本" }).getByRole("listitem"),
 			).toHaveCount(1);
 			await expectAccessible(page, "本棚");
 		});
@@ -310,8 +314,12 @@ test.describe
 			}
 
 			// キーボードで選択肢を移しただけ（矢印キー）では公開されない（実装レビュー W-03）
-			await page.goto("/settings");
+			await page.goto("/settings/sharing");
 			const visibility = page.getByRole("region", { name: "公開設定" });
+			// ふだんは、いまの状態を1行で示すだけ（選択肢も長い注意書きも出さない）
+			await expect(visibility.getByText("いまは非公開です。")).toBeVisible();
+			await expect(visibility.getByRole("radio")).toHaveCount(0);
+			await visibility.getByRole("button", { name: "変更" }).click();
 			const privateChoice = visibility.getByRole("radio", { name: /非公開にする/ });
 			const publicChoice = visibility.getByRole("radio", { name: /公開する/ });
 			await expect(privateChoice).toBeChecked();
@@ -319,15 +327,29 @@ test.describe
 			await page.keyboard.press("ArrowDown");
 			await expect(publicChoice).toBeChecked();
 			await expect(publicChoice).toBeFocused();
-			// 何が公開されるかを、保存の前に示している
+			// 何が公開されるか・非公開にしても消せないものを、保存の前（選んだ時点）に示している
 			await expect(visibility).toContainText("保存すると、次の内容が誰にでも見えるようになります");
+			await expect(visibility).toContainText(
+				"直前に閲覧していた人の画面には最大60秒残ることがあります",
+			);
 			await expect(visibility.getByText("いまは非公開です。")).toBeVisible();
 			expect((await request.get(paths.profile)).status()).toBe(404);
+			// Tab だけで保存ボタンへ進んでも、告知が保存ボタンの説明として読み上げられる（再レビュー W-17）
+			await page.keyboard.press("Tab");
+			const saveButton = visibility.getByRole("button", { name: "公開設定を保存する" });
+			await expect(saveButton).toBeFocused();
+			await expect(saveButton).toHaveAccessibleDescription(
+				/次の内容が誰にでも見えるようになります/,
+			);
+			await expect(saveButton).toHaveAccessibleDescription(/最大60秒残ることがあります/);
+			await page.keyboard.press("Shift+Tab");
+			await expect(publicChoice).toBeFocused();
 			// 選び直せば、保存せずに取りやめられる
 			await page.keyboard.press("ArrowUp");
 			await expect(privateChoice).toBeChecked();
 			await expect(visibility.getByRole("button", { name: "公開設定を保存する" })).toBeDisabled();
 			expect((await request.get(paths.profile)).status()).toBe(404);
+			await expectAccessible(page, "設定（公開と埋め込み）");
 
 			await setProfileVisibility(page, "public");
 			// 保存の後も、フォーカスはページから失われていない
@@ -367,7 +389,7 @@ test.describe
 				visitor.getByRole("heading", { name: `${DISPLAY_NAME} の図書館` }),
 			).toBeVisible();
 			expect(await visitor.locator("main b").count()).toBe(0);
-			const shelf = visitor.getByRole("list", { name: "読み終えた本" });
+			const shelf = visitor.getByRole("list", { name: /年に読み終えた本$/ });
 			await expect(shelf.getByRole("listitem")).toHaveCount(2);
 			await shelf.getByRole("button", { name: new RegExp(STUB.withoutIsbn.title) }).click();
 			await expect(visitor.getByRole("dialog")).toContainText(STUB.withoutIsbn.title);
@@ -375,7 +397,7 @@ test.describe
 			await visitor.getByRole("button", { name: "閉じる" }).click();
 			await expect(
 				visitor
-					.getByRole("list", { name: "いま読んでいる本" })
+					.getByRole("list", { name: "読んでいる本" })
 					.getByRole("button", { name: new RegExp(escapeRegExp(STUB.withCover.title)) }),
 			).toBeVisible();
 			await expectAccessible(visitor, "公開ページ");
@@ -385,31 +407,38 @@ test.describe
 			await page.goto(paths.page);
 			await expect(page.getByRole("heading", { name: `${DISPLAY_NAME} の図書館` })).toBeVisible();
 			await expect(
-				page.getByRole("list", { name: "読み終えた本" }).getByRole("listitem"),
+				page.getByRole("list", { name: /年に読み終えた本$/ }).getByRole("listitem"),
 			).toHaveCount(2);
 		});
 
 		test("6. 共有ボタン: 公開の記録は URL つき、非公開の記録にはボタンが無い", async () => {
-			await page.goto("/settings");
+			await page.goto("/settings/security");
 			await expect(page.getByRole("list", { name: "登録済みのパスキー" })).toBeVisible();
 			await expect(
 				page.getByRole("region", { name: "ログイン中の端末" }).getByRole("listitem"),
 			).toHaveCount(1);
-			await expectAccessible(page, "設定");
+			await expectAccessible(page, "設定（ログインと安全）");
 
 			await page.goto("/");
 			await page.getByRole("link", { name: new RegExp(STUB.withIsbn.title) }).click();
 			const shared = await shareHref(page);
 			expect(shared.searchParams.get("url")).toBe(`https://libx.ngstk.jp/users/${username}`);
-			// 公開設定の説明（設計書の文言）
-			await expect(page.getByRole("region", { name: "公開設定" })).toContainText(
+			// 公開設定は「編集」の中に畳んである
+			await page.getByText("編集", { exact: true }).click();
+			const visibility = page.getByRole("region", { name: "公開設定" });
+			await expect(visibility).toBeVisible();
+			// 選んだだけでは保存されない。告知（60秒）は、選んだ時点で出る
+			await expect(visibility).not.toContainText("最大60秒");
+			await visibility.getByRole("radio", { name: /非公開/ }).check();
+			await expect(visibility).toContainText(
 				"直前に閲覧していた人の画面には最大60秒残ることがあります",
 			);
-
-			// 選んだだけでは保存されない。「保存する」で確定すると、共有ボタンが消える
-			const visibility = page.getByRole("region", { name: "公開設定" });
-			await visibility.getByRole("radio", { name: /非公開/ }).check();
 			await expect(page.getByRole("link", { name: /X に投稿/ })).toHaveCount(1);
+			await expect(
+				visibility.getByRole("button", { name: "公開設定を保存する" }),
+			).toHaveAccessibleDescription(/最大60秒残ることがあります/);
+			await expectAccessible(page, "記録の詳細（編集）");
+			// 「保存する」で確定すると、共有ボタンが消える
 			await visibility.getByRole("button", { name: "公開設定を保存する" }).click();
 			await expect(visibility.getByText("保存しました")).toBeVisible();
 			await expect(page.getByRole("link", { name: /X に投稿/ })).toHaveCount(0);
@@ -498,18 +527,26 @@ test.describe
 			// 認証から10分以上たった状態を、D1 に直接書いて作る
 			expect(expireRecentAuthentication(username)).toBeGreaterThan(0);
 
-			await otherPage.goto("/settings");
+			await otherPage.goto("/settings/security");
 			const passkeys = otherPage.getByRole("list", { name: "登録済みのパスキー" });
 			await expect(passkeys.getByRole("listitem")).toHaveCount(2);
-			// 登録時のパスキー（復旧で追加したものではないほう）を削除する
+			// 登録時のパスキー（復旧で追加したものではないほう）を削除する。
+			// 一覧の「削除」は、まず確認を求める（告知はダイアログの説明として読み上げられる）
 			await passkeys
 				.getByRole("listitem")
 				.filter({ hasNotText: "復旧で追加した鍵" })
 				.getByRole("button", { name: /を削除する$/ })
 				.click();
+			const sure = otherPage.getByRole("dialog", { name: "パスキーを削除しますか" });
+			await expect(sure).toHaveAccessibleDescription(/元に戻せません/);
+			await expect(sure).toHaveAccessibleDescription(/このパスキーでログインできなくなります/);
+			await expectAccessible(otherPage, "パスキー削除の確認");
+			await expect(passkeys.getByRole("listitem")).toHaveCount(2);
+			await sure.getByRole("button", { name: "削除する" }).click();
 
 			const dialog = otherPage.getByRole("dialog", { name: "本人確認" });
 			await expect(dialog).toBeVisible();
+			await expect(dialog).toHaveAccessibleDescription(/パスキーでもう一度本人確認をしてください/);
 			await expectAccessible(otherPage, "再認証のダイアログ");
 			await expect(passkeys.getByRole("listitem")).toHaveCount(2);
 			await dialog.getByRole("button", { name: "パスキーで確認する" }).click();
@@ -517,20 +554,22 @@ test.describe
 			await expect(dialog).toBeHidden();
 			await expect(passkeys.getByRole("listitem")).toHaveCount(1);
 			await expect(passkeys).toContainText("復旧で追加した鍵");
-			await expect(otherPage.getByText("最後の1つのパスキーは削除できません。")).toBeVisible();
+			await expect(otherPage.getByText(/最後の1つは削除できません/)).toBeVisible();
 		});
 
 		test("設定: 埋め込みコードの表示、セッションの一覧、エクスポート", async () => {
-			await otherPage.goto("/settings");
-			const embed = otherPage.getByRole("region", { name: "自分のサイトに埋め込む" });
+			await otherPage.goto("/settings/sharing");
+			const embed = otherPage.getByRole("region", { name: "埋め込み" });
+			await embed.getByRole("button", { name: "コードを作る" }).click();
 			await embed.getByLabel("表示する内容").selectOption("reading");
-			await embed.getByLabel("冊数").selectOption("8");
+			await embed.getByLabel("冊数").selectOption("9");
 			await expect(embed.getByLabel("埋め込みコード")).toHaveValue(
 				new RegExp(
-					`/embed/users/${username}\\?view=reading&amp;limit=8&amp;theme=light" .*height="\\d+"`,
+					`/embed/users/${username}\\?view=reading&amp;limit=9&amp;theme=light" .*height="\\d+"`,
 				),
 			);
 
+			await otherPage.goto("/settings/security");
 			const sessions = otherPage.getByRole("region", { name: "ログイン中の端末" });
 			await expect(sessions.getByText("この端末", { exact: true })).toBeVisible();
 			// 登録に使った端末のセッションをログアウトさせる
@@ -539,6 +578,8 @@ test.describe
 			await page.goto("/settings");
 			await expect(page.getByRole("heading", { name: "ログイン", exact: true })).toBeVisible();
 
+			await otherPage.goto("/settings/data");
+			await expectAccessible(otherPage, "設定（データ）");
 			const download = otherPage.waitForEvent("download");
 			await otherPage.getByRole("button", { name: "エクスポートする" }).click();
 			await expect(otherPage.getByText("ファイルを保存しました")).toBeVisible();
@@ -591,10 +632,13 @@ test.describe
 				// 公開ページ（未ログイン）
 				await visitor.setViewportSize({ width, height: 800 });
 				await visitor.goto(publicPaths().page);
-				await expect(visitor.getByRole("list", { name: "読み終えた本" })).toBeVisible();
+				await expect(
+					visitor.getByRole("list", { name: /年に読み終えた本$/ }).first(),
+				).toBeVisible();
 				await expectNoHorizontalScroll(visitor, `公開ページ ${width}`);
 				await visitor
-					.getByRole("list", { name: "読み終えた本" })
+					.getByRole("list", { name: /年に読み終えた本$/ })
+					.first()
 					.getByRole("button")
 					.first()
 					.click();
@@ -604,13 +648,14 @@ test.describe
 				// 本人の画面: 本棚、記録の詳細、設定
 				await owner.setViewportSize({ width, height: 800 });
 				await owner.goto("/");
-				const shelf = owner.getByRole("list", { name: /年に読み終えた本$/ });
+				const shelf = owner.getByRole("list", { name: /年に読み終えた本$/ }).first();
 				await expect(shelf).toBeVisible();
 				await expectNoHorizontalScroll(owner, `本棚 ${width}`);
-				await shelf.locator("a:has(.book--spine)").first().click();
-				await expect(owner.getByRole("region", { name: "公開設定" })).toBeVisible();
+				await shelf.getByRole("link").first().click();
+				await expect(owner.locator(".reading-head")).toBeVisible();
+				await owner.getByText("編集", { exact: true }).click();
 				await expectNoHorizontalScroll(owner, `記録の詳細 ${width}`);
-				await owner.goto("/settings");
+				await owner.goto("/settings/profile");
 				await expect(owner.getByRole("region", { name: "プロフィール" })).toBeVisible();
 				await expectNoHorizontalScroll(owner, `設定 ${width}`);
 			}
@@ -624,12 +669,22 @@ test.describe
 			await setProfileVisibility(otherPage, "public");
 			expect((await request.get(publicPaths().profile)).status()).toBe(200);
 
-			const section = otherPage.getByRole("region", { name: "アカウントを削除する" });
-			await expect(section).toContainText("誰も二度と使えなくなります");
-			await expect(section).toContainText("すでに X に投稿した内容は、libx からは消せません");
-			const button = section.getByRole("button", { name: "アカウントを削除する" });
+			// 告知（不可逆、ユーザーネームの扱い、X の投稿）は、実行の直前の確認ダイアログに出す
+			await otherPage.goto("/settings/data");
+			const section = otherPage.getByRole("region", { name: "アカウントの削除" });
+			await section.getByRole("button", { name: "削除する…" }).click();
+			const confirm = otherPage.getByRole("dialog", { name: "アカウントを削除しますか" });
+			// 開くとフォーカスは確認の入力欄に移る。告知はダイアログの説明として結ばれていて、
+			// 開いたときに読み上げられる（聞かずに削除できない。再レビュー W-17）
+			await expect(confirm).toHaveAccessibleDescription(/元に戻せません/);
+			await expect(confirm).toHaveAccessibleDescription(/誰も二度と使えなくなります/);
+			await expect(confirm).toHaveAccessibleDescription(
+				/すでに X に投稿した内容は、libx からは消せません/,
+			);
+			await expectAccessible(otherPage, "アカウント削除の確認");
+			const button = confirm.getByRole("button", { name: "アカウントを削除する" });
 			await expect(button).toBeDisabled();
-			await section.getByLabel(/確認のため/).fill(username);
+			await confirm.getByLabel(/確認のため/).fill(username);
 			await button.click();
 			// 再認証が必要になった場合は、パスキーで確認する
 			const dialog = otherPage.getByRole("dialog", { name: "本人確認" });

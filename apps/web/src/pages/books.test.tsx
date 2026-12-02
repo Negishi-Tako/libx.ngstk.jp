@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
 	apiError,
 	createMockApi,
+	describedText,
 	json,
 	makeBook,
 	makeMe,
@@ -11,7 +12,7 @@ import {
 	noContent,
 	renderApp,
 } from "../test/harness";
-import { parseAuthors } from "./AddBook";
+import { isbnProblem, parseAuthors } from "./AddBook";
 import { groupByYear } from "./Library";
 
 describe("本棚", () => {
@@ -48,19 +49,32 @@ describe("本棚", () => {
 		renderApp({ path: "/", api });
 
 		expect(await screen.findByRole("heading", { name: "テスト読者 の図書館" })).toBeDefined();
+		// 読み終えた本は、書影があっても背で棚に並ぶ（厚さ・高さは全部同じ）
 		const shelf2026 = await screen.findByRole("list", { name: "2026年に読み終えた本" });
-		const cover = within(shelf2026).getByRole("link", { name: /書影のある本/ });
-		expect(cover.getAttribute("href")).toBe("/readings/0193a000-0000-7000-8000-000000000011");
-		expect(cover.querySelector("img")?.getAttribute("referrerpolicy")).toBe("no-referrer");
+		const withIsbn = within(shelf2026).getByRole("link", { name: /書影のある本/ });
+		expect(withIsbn.getAttribute("href")).toBe("/readings/0193a000-0000-7000-8000-000000000011");
+		expect(withIsbn.querySelector("img")).toBeNull();
+		// 色は出版社ごと。ISBN の無い本は無地
+		expect(withIsbn.querySelector(".spine")?.className).toMatch(/tone-\d/);
 
 		const shelf2025 = screen.getByRole("list", { name: "2025年に読み終えた本" });
-		const spine = within(shelf2025).getByRole("link", { name: /去年の本.*非公開/ });
-		// 書影の無い本は背表紙で並ぶ
-		expect(spine.querySelector(".book--spine")).not.toBeNull();
+		const manual = within(shelf2025).getByRole("link", { name: /去年の本.*非公開/ });
+		expect(manual.querySelector(".spine")?.className).not.toMatch(/tone-\d/);
 
-		expect(screen.getByRole("link", { name: /手入力の本/ }).getAttribute("href")).toBe(
-			`/readings/${reading.id}`,
-		);
+		// 読んでいる本は、表紙を見せて並ぶ
+		const now = screen.getByRole("region", { name: "読んでいる本" });
+		const reading1 = within(now).getByRole("link", { name: /手入力の本/ });
+		expect(reading1.getAttribute("href")).toBe(`/readings/${reading.id}`);
+		expect(reading1.querySelector(".cover")).not.toBeNull();
+		// 並べ方の決まりを示している
+		expect(screen.getByText(/背の色は出版社ごと/)).toBeDefined();
+		// 図書館が非公開のときは、「公開ページ」リンクの位置に「非公開」とだけ出す
+		expect(screen.queryByRole("link", { name: "公開ページ" })).toBeNull();
+		const head = screen.getByRole("heading", { level: 1 }).parentElement;
+		if (!head) throw new Error("見出しがありません");
+		expect(within(head).getByText("非公開", { exact: true })).toBeDefined();
+		// 見出しまわりに、ハンドルや冊数の羅列を出さない
+		expect(screen.queryByText(/@test_reader/)).toBeNull();
 		// ログイン状態の確認は1回だけ（描画のたびに取り直さない）
 		expect(api.callsTo("GET /api/v1/me")).toHaveLength(1);
 		expect(api.callsTo("GET /api/v1/me/readings")).toHaveLength(2);
@@ -129,13 +143,17 @@ describe("本の追加", () => {
 
 		fireEvent.change(await screen.findByLabelText("題名または著者"), { target: { value: "本" } });
 		fireEvent.click(screen.getByRole("button", { name: "探す" }));
-		fireEvent.click(await screen.findByRole("button", { name: "この本を選ぶ（古い本）" }));
+		fireEvent.click(await screen.findByRole("button", { name: /選ぶ.*古い本/ }));
 		// 選んだだけでは、手入力の本を作らない（記録を登録するときに作る）
 		await screen.findByRole("button", { name: "読み始めた本として登録する" });
 		expect(api.callsTo("POST /api/v1/books")).toHaveLength(0);
-		// 「別の本を選ぶ」で、検索結果を残したまま選び直せる
-		fireEvent.click(screen.getByRole("button", { name: "別の本を選ぶ" }));
-		fireEvent.click(screen.getByRole("button", { name: "この本を選ぶ（古い本）" }));
+		// 本を選んだ後は、検索フォームと検索結果を出さない（選んだ本と記録の入力だけにする）
+		expect(screen.queryByLabelText("題名または著者")).toBeNull();
+		expect(screen.queryByRole("region", { name: "検索結果" })).toBeNull();
+		expect(screen.queryByRole("button", { name: /選ぶ.*新しい本/ })).toBeNull();
+		// 「選び直す」で、検索結果を残したまま戻れる
+		fireEvent.click(screen.getByRole("button", { name: "選び直す" }));
+		fireEvent.click(screen.getByRole("button", { name: /選ぶ.*古い本/ }));
 		expect(api.callsTo("GET /api/v1/books/search")).toHaveLength(1);
 		expect(api.callsTo("POST /api/v1/books")).toHaveLength(0);
 
@@ -189,7 +207,7 @@ describe("本の追加", () => {
 
 		fireEvent.change(await screen.findByLabelText("題名または著者"), { target: { value: "新" } });
 		fireEvent.click(screen.getByRole("button", { name: "探す" }));
-		fireEvent.click(await screen.findByRole("button", { name: "この本を選ぶ（新しい本）" }));
+		fireEvent.click(await screen.findByRole("button", { name: /選ぶ.*新しい本/ }));
 		fireEvent.click(await screen.findByLabelText(/読み終えた本として登録する/));
 		fireEvent.change(screen.getByLabelText("読み終えた日"), { target: { value: "2026-11-30" } });
 		fireEvent.click(screen.getByRole("button", { name: "読み終えた本として登録する" }));
@@ -210,7 +228,8 @@ describe("本の追加", () => {
 		fireEvent.click(await screen.findByRole("button", { name: "ISBN で探す" }));
 		fireEvent.change(screen.getByLabelText("ISBN"), { target: { value: "1234" } });
 		fireEvent.click(screen.getByRole("button", { name: "探す" }));
-		expect(screen.getByText(/ISBN の形式が正しくありません/)).toBeDefined();
+		// どこが違うかを伝える
+		expect(screen.getByText(/4 桁になっています。ISBN は 13 桁/)).toBeDefined();
 		expect(api.callsTo("GET /api/v1/books/lookup")).toHaveLength(0);
 
 		fireEvent.change(screen.getByLabelText("ISBN"), { target: { value: "4-00-000000-4" } });
@@ -254,6 +273,182 @@ describe("本の追加", () => {
 		fireEvent.click(screen.getByRole("button", { name: "読み始めた本として登録する" }));
 		await waitFor(() => expect(api.callsTo("POST /api/v1/me/readings")).toHaveLength(2));
 		expect(api.callsTo("POST /api/v1/books")).toHaveLength(1);
+	});
+});
+
+describe("本の追加: ISBN の無い候補", () => {
+	it("選んだ本の要約には、保存されるもの（題名と著者）だけを出す", async () => {
+		const api = createMockApi({
+			"GET /api/v1/me": makeMe(),
+			"GET /api/v1/books/search": {
+				items: [
+					{ title: "古い本", authors: ["昔の人"], publisher: "消える出版社", published_on: "1950" },
+				],
+			},
+		});
+		renderApp({ path: "/add", api });
+		fireEvent.change(await screen.findByLabelText("題名または著者"), { target: { value: "本" } });
+		fireEvent.click(screen.getByRole("button", { name: "探す" }));
+		// 検索結果には書誌の出版社と年を出す
+		expect(await screen.findByText("消える出版社 ・ 1950")).toBeDefined();
+		fireEvent.click(screen.getByRole("button", { name: /選ぶ.*古い本/ }));
+		await screen.findByRole("button", { name: "選び直す" });
+		expect(screen.getAllByText("古い本").length).toBeGreaterThan(0);
+		expect(screen.getAllByText("昔の人").length).toBeGreaterThan(0);
+		expect(screen.queryByText(/消える出版社/)).toBeNull();
+	});
+
+	it("題名や著者に登録できない文字がある候補は、選んだ時点で手入力の画面に移し、直してもらう", async () => {
+		const api = createMockApi({
+			"GET /api/v1/me": makeMe(),
+			"GET /api/v1/books/search": {
+				items: [
+					{
+						title: "壊れた\u202E題名",
+						authors: ["著者\u0000甲"],
+						publisher: "",
+						published_on: "",
+					},
+				],
+			},
+		});
+		renderApp({ path: "/add", api });
+		fireEvent.change(await screen.findByLabelText("題名または著者"), { target: { value: "本" } });
+		fireEvent.click(screen.getByRole("button", { name: "探す" }));
+		fireEvent.click(await screen.findByRole("button", { name: /選ぶ/ }));
+
+		// 記録の入力には進まず、理由と、直す欄（題名・著者が入った状態）を出す
+		expect((await screen.findByRole("alert")).textContent).toContain(
+			"選んだ本の題名か著者に、登録できない文字が含まれています",
+		);
+		expect(screen.queryByRole("button", { name: "選び直す" })).toBeNull();
+		const title = screen.getByLabelText("題名") as HTMLInputElement;
+		expect(title.value).toBe("壊れた\u202E題名");
+		expect(screen.getAllByText(/使えない文字/).length).toBeGreaterThan(0);
+
+		// 直せば進める
+		fireEvent.change(title, { target: { value: "壊れた題名" } });
+		fireEvent.change(screen.getByLabelText("著者（任意）"), { target: { value: "著者甲" } });
+		fireEvent.click(screen.getByRole("button", { name: "この内容で進む" }));
+		await screen.findByRole("button", { name: "選び直す" });
+		expect(api.callsTo("POST /api/v1/books")).toHaveLength(0);
+	});
+});
+
+describe("本の追加: 読み込み中と失敗時の案内", () => {
+	it("探している間は、押したボタンと結果の場所で進行中と分かる。終わると結果に置き換わる", async () => {
+		let release: (() => void) | undefined;
+		const gate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		// 検索の応答だけ、合図があるまで待たせる
+		const api = createMockApi({
+			"GET /api/v1/me": makeMe(),
+			"GET /api/v1/books/search": async () => {
+				await gate;
+				return { items: [{ title: "古い本", authors: [], publisher: "", published_on: "" }] };
+			},
+		});
+		const { container } = renderApp({ path: "/add", api });
+
+		fireEvent.change(await screen.findByLabelText("題名または著者"), { target: { value: "本" } });
+		fireEvent.click(screen.getByRole("button", { name: "探す" }));
+
+		const button = await screen.findByRole("button", { name: "探しています" });
+		expect(button.getAttribute("aria-busy")).toBe("true");
+		expect(screen.getByText("本を探しています…")).toBeDefined();
+		expect(container.querySelector(".results .skeleton")).not.toBeNull();
+		// 進行中にもう一度押しても、二重には送らない
+		fireEvent.click(button);
+
+		release?.();
+		expect(await screen.findByRole("button", { name: /選ぶ.*古い本/ })).toBeDefined();
+		expect(container.querySelector(".skeleton")).toBeNull();
+		expect(api.callsTo("GET /api/v1/books/search")).toHaveLength(1);
+	});
+
+	it("0件のとき: 言い換えを促し、ISBN で探す・入力した語を引き継いで手入力する、へ進める", async () => {
+		const api = createMockApi({
+			"GET /api/v1/me": makeMe(),
+			"GET /api/v1/books/search": { items: [] },
+		});
+		renderApp({ path: "/add", api });
+		fireEvent.change(await screen.findByLabelText("題名または著者"), {
+			target: { value: "まぼろしの本" },
+		});
+		fireEvent.click(screen.getByRole("button", { name: "探す" }));
+
+		expect(
+			await screen.findByText("「まぼろしの本」に一致する本は見つかりませんでした"),
+		).toBeDefined();
+		expect(screen.getByText(/題名の一部だけ、または著者名だけで探す/)).toBeDefined();
+		expect(screen.getByRole("button", { name: "ISBN で探してみる" })).toBeDefined();
+
+		fireEvent.click(screen.getByRole("button", { name: "この題名で手入力する" }));
+		expect((screen.getByLabelText("題名") as HTMLInputElement).value).toBe("まぼろしの本");
+	});
+
+	it("外部サービスの障害（502）のとき: もう一度試す・手で入力する、を示す", async () => {
+		let healthy = false;
+		const api = createMockApi({
+			"GET /api/v1/me": makeMe(),
+			"GET /api/v1/books/search": () =>
+				healthy
+					? { items: [{ title: "古い本", authors: [], publisher: "", published_on: "" }] }
+					: apiError("upstream_unavailable"),
+		});
+		renderApp({ path: "/add", api });
+		fireEvent.change(await screen.findByLabelText("題名または著者"), { target: { value: "本" } });
+		fireEvent.click(screen.getByRole("button", { name: "探す" }));
+
+		const alert = await screen.findByRole("alert");
+		expect(alert.textContent).toContain("本の情報を取得できませんでした");
+		expect(alert.textContent).toContain("書誌の検索サービスが応答しませんでした");
+		expect(within(alert).getByRole("button", { name: "この題名で手入力する" })).toBeDefined();
+
+		healthy = true;
+		fireEvent.click(within(alert).getByRole("button", { name: "もう一度試す" }));
+		expect(await screen.findByRole("button", { name: /選ぶ.*古い本/ })).toBeDefined();
+		expect(screen.queryByRole("alert")).toBeNull();
+	});
+
+	it("回数の上限（429）のとき: 待ち時間を伝える", async () => {
+		const api = createMockApi({
+			"GET /api/v1/me": makeMe(),
+			"GET /api/v1/books/search": () => apiError("rate_limited", { "Retry-After": "42" }),
+		});
+		renderApp({ path: "/add", api });
+		fireEvent.change(await screen.findByLabelText("題名または著者"), { target: { value: "本" } });
+		fireEvent.click(screen.getByRole("button", { name: "探す" }));
+		const alert = await screen.findByRole("alert");
+		expect(alert.textContent).toContain("検索の回数が上限に達しました");
+		expect(alert.textContent).toContain("42 秒ほど待ってから");
+		expect(within(alert).queryByRole("button", { name: "もう一度試す" })).toBeNull();
+	});
+
+	it("ISBN の形式違いは、どこが違うかを伝える", () => {
+		expect(isbnProblem("9784003101018")).toBeNull();
+		expect(isbnProblem("4-00-310101-4")).toBeNull();
+		expect(isbnProblem("")).toBe("ISBN を入力してください");
+		expect(isbnProblem("97840031010ab")).toContain("数字以外の文字");
+		expect(isbnProblem("978400310101")).toContain("12 桁になっています");
+		expect(isbnProblem("1234003101018")).toContain("978 または 979 で始まります");
+		expect(isbnProblem("9784003101019")).toContain("最後の1桁");
+	});
+
+	it("ISBN で見つからないとき: 題名で探す・手で入力する、を示す", async () => {
+		const api = createMockApi({
+			"GET /api/v1/me": makeMe(),
+			"GET /api/v1/books/lookup": () => apiError("not_found"),
+		});
+		renderApp({ path: "/add", api });
+		fireEvent.click(await screen.findByRole("button", { name: "ISBN で探す" }));
+		fireEvent.change(screen.getByLabelText("ISBN"), { target: { value: "9784003101018" } });
+		fireEvent.click(screen.getByRole("button", { name: "探す" }));
+		const alert = await screen.findByRole("alert");
+		expect(alert.textContent).toContain("この ISBN の本は見つかりませんでした");
+		fireEvent.click(within(alert).getByRole("button", { name: "題名で探してみる" }));
+		expect(screen.getByLabelText("題名または著者")).toBeDefined();
 	});
 });
 
@@ -333,8 +528,9 @@ describe("記録の詳細", () => {
 		renderApp({ path: `/readings/${id}`, api });
 		await screen.findByRole("link", { name: /X に投稿/ });
 		const section = screen.getByRole("region", { name: "公開設定" });
-		// 公開設定の説明（60秒）が出ている
-		expect(within(section).getByText(/最大60秒残ることがあります/)).toBeDefined();
+		// 公開設定は「編集」の中。告知（60秒）は常時は出さず、選んだ時点で出す
+		expect(section.closest("details")).not.toBeNull();
+		expect(section.textContent).not.toContain("最大60秒");
 		const save = within(section).getByRole("button", { name: "公開設定を保存する" });
 		expect(save.getAttribute("aria-disabled")).toBe("true");
 
@@ -342,6 +538,9 @@ describe("記録の詳細", () => {
 		fireEvent.click(within(section).getByRole("radio", { name: /非公開/ }));
 		expect(api.callsTo(`PATCH /api/v1/me/readings/${id}`)).toHaveLength(0);
 		expect(screen.getByRole("link", { name: /X に投稿/ })).toBeDefined();
+		expect(within(section).getByText(/最大60秒残ることがあります/)).toBeDefined();
+		// 告知は保存ボタンの説明にもなっている
+		expect(describedText(save)).toContain("最大60秒残ることがあります");
 		// 保存中に選択肢を無効にしない（フォーカスを失わせない）
 		expect(section.querySelector("fieldset")?.hasAttribute("disabled")).toBe(false);
 
@@ -356,6 +555,9 @@ describe("記録の詳細", () => {
 		expect(
 			within(section).getByText("保存すると、この本が誰にでも見えるようになります"),
 		).toBeDefined();
+		expect(
+			describedText(within(section).getByRole("button", { name: "公開設定を保存する" })),
+		).toContain("この本が誰にでも見えるようになります");
 		expect(api.callsTo(`PATCH /api/v1/me/readings/${id}`)).toHaveLength(1);
 		fireEvent.click(within(section).getByRole("button", { name: "公開設定を保存する" }));
 		await screen.findByRole("link", { name: /X に投稿/ });
@@ -374,6 +576,10 @@ describe("記録の詳細", () => {
 		renderApp({ path: `/readings/${id}`, api });
 		fireEvent.click(await screen.findByRole("button", { name: "この記録を削除する" }));
 		expect(api.callsTo(`DELETE /api/v1/me/readings/${id}`)).toHaveLength(0);
+		// 「元に戻せません」は、ダイアログの説明として読み上げられる
+		expect(describedText(screen.getByRole("dialog", { name: "記録を削除しますか" }))).toContain(
+			"元に戻せません",
+		);
 		fireEvent.click(screen.getByRole("button", { name: "削除する" }));
 		expect(await screen.findByRole("heading", { name: "テスト読者 の図書館" })).toBeDefined();
 		expect(api.callsTo(`DELETE /api/v1/me/readings/${id}`)).toHaveLength(1);

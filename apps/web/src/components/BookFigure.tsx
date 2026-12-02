@@ -1,27 +1,40 @@
-import { safeCoverUrl } from "@libx/shared";
+import { authorsText, safeCoverUrl, spineText, spineTone } from "@libx/shared";
 import { useState } from "react";
-import { authorsText, clipText, spineLook } from "../lib/book-look";
 
 export interface BookFace {
 	title: string;
 	authors: readonly string[];
 	coverUrl?: string | undefined;
+	isbn13?: string | undefined;
+}
+
+/** 背と表紙に共通の色のクラス。出版社ごと（ISBN の無い本は無地）。`tone` は見本の棚用の指定。 */
+function toneClass(isbn13: string | undefined, tone?: number): string {
+	const value = tone ?? spineTone(isbn13);
+	return value === null ? "" : ` tone-${value}`;
 }
 
 /**
- * 本1冊の見た目。書影があれば表紙を、無ければ題名から作った背表紙を描く。
- * 書影の読み込みに失敗したときも背表紙に切り替える。
- * 題名は親（リンクやボタン）の名前として読み上げるので、ここは装飾として扱う。
+ * 表紙。決まった枠（2:3）に、書影を切り抜かずに収める。
+ * 書影が無い本・読み込めなかった本は、同じ枠に背と同じ色の面を出し、題名と著者を載せる。
+ * 題名は親（リンクやボタン）や隣の文字で読み上げるので、ここは装飾として扱う。
  */
-export function BookFigure({ title, authors, coverUrl }: BookFace) {
+export function BookCover({
+	title,
+	authors,
+	coverUrl,
+	isbn13,
+	size,
+}: BookFace & { size?: "small" | "large" }) {
 	const [failed, setFailed] = useState(false);
 	const src = failed ? undefined : safeCoverUrl(coverUrl);
+	const sizeClass = size ? ` cover--${size}` : "";
 
 	if (src) {
 		return (
-			<span className="book book--cover" aria-hidden="true">
+			<span className={`cover${sizeClass}`} aria-hidden="true">
 				<img
-					className="book__image"
+					className="cover__image"
 					src={src}
 					alt=""
 					loading="lazy"
@@ -32,16 +45,33 @@ export function BookFigure({ title, authors, coverUrl }: BookFace) {
 			</span>
 		);
 	}
+	return (
+		<span className={`cover cover--plain${sizeClass}${toneClass(isbn13)}`} aria-hidden="true">
+			<span className="cover__title">{title}</span>
+			{authors.length > 0 ? <span className="cover__author">{authors[0]}</span> : null}
+		</span>
+	);
+}
 
-	const look = spineLook(title);
-	const author = authors[0];
+/**
+ * 背。厚さと高さは全部同じ。題名は縦書き2行まで（欧文だけの題名は横倒しの1行）、著者は下に小さく。
+ * 収まらない題名は省略し、全文は親が読み上げ用の名前とキャプションで出す。
+ */
+export function BookSpine({
+	title,
+	authors,
+	isbn13,
+	tone,
+	locked = false,
+}: BookFace & { tone?: number; locked?: boolean }) {
+	const text = spineText(title, authors);
 	return (
 		<span
-			className={`book book--spine spine--tone-${look.tone} spine--w-${look.width} spine--h-${look.height}`}
+			className={`spine${text.latin ? " spine--latin" : ""}${locked ? " spine--locked" : ""}${toneClass(isbn13, tone)}`}
 			aria-hidden="true"
 		>
-			<span className="spine__title">{clipText(title, 26)}</span>
-			{author ? <span className="spine__author">{clipText(author, 5)}</span> : null}
+			<span className="spine__title">{text.title}</span>
+			{text.author !== "" ? <span className="spine__author">{text.author}</span> : null}
 		</span>
 	);
 }

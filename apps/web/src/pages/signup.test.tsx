@@ -148,6 +148,11 @@ describe("登録フォーム", () => {
 			(screen.getByRole("radio", { name: /非公開のままにする/ }) as HTMLInputElement).checked,
 		).toBe(true);
 		expect(screen.queryByText(codeText())).toBeNull();
+		// 2つ目のパスキーの案内は、いまの設定の構成（ログインと安全）を指す
+		expect(screen.getByText(/設定の「ログインと安全」から追加できます/)).toBeDefined();
+		expect(screen.getByRole("link", { name: "パスキーを追加する" }).getAttribute("href")).toBe(
+			"/settings/security",
+		);
 		fireEvent.click(screen.getByRole("radio", { name: /公開する/ }));
 		fireEvent.click(screen.getByRole("button", { name: "本棚を見る" }));
 		expect(await screen.findByRole("heading", { name: "新しい人 の図書館" })).toBeDefined();

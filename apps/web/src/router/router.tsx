@@ -169,10 +169,12 @@ type LinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
 	to: string;
 	state?: unknown;
 	replace?: boolean;
+	/** 「いまの画面」として示すかを指定する（省略時は、パスが一致するとき）。 */
+	current?: boolean;
 };
 
 /** SPA 内の遷移をする `<a>`。修飾キーつきのクリックや別タブで開く操作はブラウザに任せる。 */
-export function Link({ to, state, replace, onClick, children, ...rest }: LinkProps) {
+export function Link({ to, state, replace, current, onClick, children, ...rest }: LinkProps) {
 	const navigate = useNavigate();
 	const { pathname } = useLocation();
 	const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -191,9 +193,9 @@ export function Link({ to, state, replace, onClick, children, ...rest }: LinkPro
 		event.preventDefault();
 		navigate(to, { state, ...(replace ? { replace } : {}) });
 	};
-	const current = to.split("?")[0] === pathname;
+	const isCurrent = current ?? to.split("?")[0] === pathname;
 	return (
-		<a href={to} onClick={handleClick} aria-current={current ? "page" : undefined} {...rest}>
+		<a href={to} onClick={handleClick} aria-current={isCurrent ? "page" : undefined} {...rest}>
 			{children}
 		</a>
 	);

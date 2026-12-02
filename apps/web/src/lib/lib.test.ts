@@ -1,8 +1,7 @@
 import { recommendedEmbedSize, safeCoverUrl } from "@libx/shared";
 import { describe, expect, it } from "vitest";
-import { clipText, SPINE_HEIGHTS, SPINE_TONES, SPINE_WIDTHS, spineLook } from "./book-look";
 
-import { formatDate, todayLocal, yearOf } from "./dates";
+import { formatDate, formatDateShort, todayLocal, yearOf } from "./dates";
 import { buildEmbedCode } from "./embed";
 
 describe("safeCoverUrl", () => {
@@ -33,30 +32,6 @@ describe("safeCoverUrl", () => {
 	});
 });
 
-describe("spineLook", () => {
-	it("同じ題名はいつも同じ見た目になり、値は用意したクラスの範囲に収まる", () => {
-		for (const title of ["吾輩は猫である", "A", "", "🍋檸檬", "x".repeat(300)]) {
-			const look = spineLook(title);
-			expect(spineLook(title)).toEqual(look);
-			expect(look.tone).toBeGreaterThanOrEqual(0);
-			expect(look.tone).toBeLessThan(SPINE_TONES);
-			expect(look.width).toBeLessThan(SPINE_WIDTHS);
-			expect(look.height).toBeLessThan(SPINE_HEIGHTS);
-		}
-	});
-
-	it("長い題名は書記素単位で切る", () => {
-		expect(clipText("あいうえお", 5)).toBe("あいうえお");
-		expect(clipText("あいうえおか", 5)).toBe("あいうえ…");
-		expect(
-			clipText(
-				"\u{1F468}\u200D\u{1F469}\u200D\u{1F467}\u{1F468}\u200D\u{1F469}\u200D\u{1F467}\u{1F468}\u200D\u{1F469}\u200D\u{1F467}",
-				2,
-			),
-		).toBe("\u{1F468}\u200D\u{1F469}\u200D\u{1F467}…");
-	});
-});
-
 describe("dates", () => {
 	it("端末の現地時間の日付を YYYY-MM-DD にする", () => {
 		expect(todayLocal(new Date(2026, 0, 5, 23, 59))).toBe("2026-01-05");
@@ -65,6 +40,7 @@ describe("dates", () => {
 	it("表示用に整形する", () => {
 		expect(formatDate("2026-11-03")).toBe("2026年11月3日");
 		expect(formatDate(undefined)).toBe("");
+		expect(formatDateShort("2026-11-03")).toBe("2026.11.03");
 		expect(yearOf("2026-11-03")).toBe("2026");
 	});
 });

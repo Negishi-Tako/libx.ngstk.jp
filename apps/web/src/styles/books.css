@@ -1,0 +1,339 @@
+/*
+ * 本の見せ方。決まりは packages/shared/src/spine.ts と同じ。
+ *
+ * - 表紙（.cover）: 決まった枠（2:3）。書影は切り抜かず、枠の中に全体を収める（contain）。
+ *   書影の無い本も同じ枠で、背と同じ色の面に題名を出す
+ * - 背（.spine）: 厚さと高さは全部同じ。色は出版社ごと（ISBN の無い本は無地）。
+ *   題名は縦書き2行まで、欧文だけの題名は横倒しの1行
+ * - 置き方: 読んでいる本は表紙を見せて並べ、読み終えた本は背を向けて棚に入れる
+ * - 棚板は線1本。段は折り返しごとに付く
+ */
+.cover,
+.spine {
+	--book-bg: var(--tone-plain);
+	border-radius: var(--radius-book);
+	overflow: hidden;
+}
+
+.tone-0 {
+	--book-bg: var(--tone-0);
+}
+.tone-1 {
+	--book-bg: var(--tone-1);
+}
+.tone-2 {
+	--book-bg: var(--tone-2);
+}
+.tone-3 {
+	--book-bg: var(--tone-3);
+}
+.tone-4 {
+	--book-bg: var(--tone-4);
+}
+.tone-5 {
+	--book-bg: var(--tone-5);
+}
+
+/* 表紙 */
+.cover {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: var(--cover-w);
+	aspect-ratio: 2 / 3;
+	background: var(--fill);
+}
+
+.cover--small {
+	--cover-w: 3.25rem;
+}
+
+.cover--large {
+	--cover-w: 8rem;
+}
+
+.cover__image {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+}
+
+/* 書影の無い本: 同じ枠に、背と同じ色の面 */
+.cover--plain {
+	place-items: stretch;
+	align-content: space-between;
+	padding: calc(var(--cover-w) * 0.1);
+	background: var(--book-bg);
+	color: var(--spine-ink);
+	font-family: var(--font-book);
+	line-height: 1.35;
+}
+
+.cover__title {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 4;
+	line-clamp: 4;
+	overflow: hidden;
+	text-wrap: balance;
+	font-size: calc(var(--cover-w) * 0.125);
+	font-weight: 600;
+}
+
+.cover__author {
+	overflow: hidden;
+	font-size: calc(var(--cover-w) * 0.1);
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	opacity: 0.85;
+}
+
+.cover--small .cover__author {
+	display: none;
+}
+
+/* 背 */
+.spine {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.3rem;
+	width: var(--spine-w);
+	height: var(--spine-h);
+	padding: 0.6rem 0 0.5rem;
+	background: var(--book-bg);
+	color: var(--spine-ink);
+	font-family: var(--font-book);
+}
+
+.spine__title {
+	/* 縦書きの行は横に並ぶ。幅を2行ぶんにして、3行目は出さない */
+	max-width: 2.5em;
+	max-height: 8.6em;
+	overflow: hidden;
+	writing-mode: vertical-rl;
+	text-orientation: mixed;
+	text-wrap: balance;
+	font-size: var(--fs-xs);
+	font-weight: 600;
+	line-height: 1.25;
+	letter-spacing: 0.04em;
+}
+
+/* 欧文だけの題名: 横倒しの1行。収まらない分は省略 */
+.spine--latin .spine__title {
+	max-width: 1.25em;
+	max-height: 9.6em;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	letter-spacing: 0.02em;
+}
+
+.spine__author {
+	flex: none;
+	max-height: 6.2em;
+	overflow: hidden;
+	writing-mode: vertical-rl;
+	text-orientation: mixed;
+	font-size: 0.6875rem;
+	line-height: 1;
+	white-space: nowrap;
+	opacity: 0.85;
+}
+
+/* 棚 */
+.shelf {
+	--shelf-gap: 1.25rem;
+	list-style: none;
+	margin: 0;
+	padding: 0 0 2px;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	column-gap: 3px;
+	row-gap: calc(2px + var(--shelf-gap));
+	/* 段ごとの棚板（線1本）。段の高さ = 背の高さ */
+	background: repeating-linear-gradient(
+		to bottom,
+		transparent 0,
+		transparent var(--spine-h),
+		var(--text-2) var(--spine-h),
+		var(--text-2) calc(var(--spine-h) + 2px),
+		transparent calc(var(--spine-h) + 2px),
+		transparent calc(var(--spine-h) + 2px + var(--shelf-gap))
+	);
+}
+
+.shelf__slot {
+	height: var(--spine-h);
+}
+
+.shelf__book {
+	position: relative;
+	display: block;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	text-decoration: none;
+	cursor: pointer;
+	transition: transform 0.15s ease;
+}
+
+a.shelf__book:hover,
+button.shelf__book:hover,
+.shelf__book:focus-visible {
+	transform: translateY(-5px);
+}
+
+/* 非公開の記録の印（背の上の端） */
+.shelf__lock {
+	position: absolute;
+	top: 0.15rem;
+	inset-inline: 0;
+	display: grid;
+	place-items: center;
+	color: var(--spine-ink);
+	font-size: 0.7rem;
+}
+
+.shelf__lock + .spine,
+.spine--locked {
+	padding-top: 1.1rem;
+}
+
+.shelf-caption {
+	min-height: 1.6em;
+	margin-top: 0.4rem;
+	color: var(--text-2);
+	font-size: var(--fs-sm);
+	white-space: nowrap;
+}
+
+.shelf-group {
+	display: grid;
+	gap: 0.6rem;
+}
+
+.shelf-group > * {
+	min-width: 0;
+}
+
+.shelf-group__title {
+	display: flex;
+	align-items: baseline;
+	gap: 0.6rem;
+	font-size: var(--fs-sm);
+}
+
+.shelf-group__count {
+	color: var(--text-2);
+	font-weight: 400;
+}
+
+.shelf-rule {
+	color: var(--text-3);
+	font-size: var(--fs-xs);
+}
+
+/* 表紙を見せて並べる（読んでいる本） */
+.faces {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1.25rem 1.5rem;
+}
+
+.face {
+	display: grid;
+	gap: 0.4rem;
+	width: var(--cover-w);
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--text);
+	font-size: var(--fs-sm);
+	line-height: 1.45;
+	text-align: start;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.face__title {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	overflow: hidden;
+	text-wrap: balance;
+	font-weight: 600;
+}
+
+.face__meta {
+	overflow: hidden;
+	color: var(--text-2);
+	font-size: var(--fs-xs);
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+/* 本1冊の要約（検索結果、選んだ本、記録の見出し、ダイアログ） */
+.book {
+	display: flex;
+	align-items: flex-start;
+	gap: 1rem;
+	min-width: 0;
+}
+
+.book__text {
+	display: grid;
+	gap: 0.1rem;
+	min-width: 0;
+}
+
+.book__title {
+	font-weight: 700;
+	line-height: 1.45;
+}
+
+.book__title--large {
+	font-size: var(--fs-xl);
+	line-height: 1.35;
+}
+
+.book__meta {
+	color: var(--text-2);
+	font-size: var(--fs-sm);
+}
+
+/* 検索結果 */
+.results {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	border-top: 1px solid var(--line);
+}
+
+.result {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	padding: 0.75rem 0;
+	border-bottom: 1px solid var(--line);
+}
+
+.result .book {
+	flex: 1 1 auto;
+	align-items: center;
+}
+
+.result__skeleton {
+	display: grid;
+	gap: 0.5rem;
+	flex: 1;
+}

@@ -6,81 +6,78 @@
 
 .site-header {
 	border-bottom: 1px solid var(--line);
-	background: var(--paper-raised);
 }
 
 .site-header__inner {
-	max-width: 64rem;
+	max-width: 60rem;
 	margin: 0 auto;
-	padding: 0.5rem 1rem;
+	padding: 0.25rem 1rem;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
-	gap: 0.25rem 1rem;
+	gap: 0 1rem;
 }
 
+/* ロゴだけは明朝（本の背と同じ書体） */
 .site-logo {
 	display: inline-flex;
 	align-items: center;
-	gap: 0.5rem;
 	min-height: 44px;
-	color: var(--ink);
-	font-family: var(--font-serif);
-	font-size: 1.45rem;
+	color: var(--text);
+	font-family: var(--font-book);
+	font-size: var(--fs-lg);
 	font-weight: 600;
-	letter-spacing: 0.06em;
+	letter-spacing: 0.08em;
 	text-decoration: none;
-}
-
-/* ロゴの印: 3冊の本の背 */
-.site-logo__mark {
-	width: 1.15rem;
-	height: 1.35rem;
-	border-bottom: 2px solid var(--wood);
-	background:
-		linear-gradient(var(--accent), var(--accent)) 0 100% / 28% 100% no-repeat,
-		linear-gradient(var(--wood), var(--wood)) 50% 100% / 26% 78% no-repeat,
-		linear-gradient(var(--danger), var(--danger)) 100% 100% / 28% 90% no-repeat;
 }
 
 .site-nav {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.15rem 0.35rem;
+	gap: 0 0.25rem;
 }
 
 .site-nav__link {
 	display: inline-flex;
 	align-items: center;
 	min-height: 44px;
-	padding: 0 0.7rem;
-	border-radius: var(--radius);
-	color: var(--ink);
+	padding: 0 0.6rem;
+	border: 0;
+	background: none;
+	color: var(--text-2);
+	font-size: var(--fs-sm);
 	text-decoration: none;
-	font-weight: 500;
+	cursor: pointer;
 }
 
 .site-nav__link:hover {
-	background: var(--info-bg);
+	color: var(--text);
 }
 
 .site-nav__link[aria-current="page"] {
-	box-shadow: inset 0 -2px 0 var(--accent);
-	border-radius: 0;
+	color: var(--text);
+	font-weight: 700;
 }
 
-.site-nav__link--strong {
-	border: 1px solid var(--line-strong);
+.site-nav__link[aria-busy="true"] {
+	cursor: progress;
+}
+
+.site-alert {
+	width: 100%;
+	max-width: 60rem;
+	margin: 1rem auto 0;
+	padding: 0 1rem;
 }
 
 .site-main {
 	flex: 1;
 	width: 100%;
-	max-width: 64rem;
+	max-width: 60rem;
 	margin: 0 auto;
-	padding: 1.75rem 1rem 4rem;
+	padding: 2rem 1rem 4rem;
 }
 
 .site-main:focus {
@@ -89,21 +86,14 @@
 
 .site-footer {
 	border-top: 1px solid var(--line);
-	color: var(--ink-soft);
-	font-size: 0.85rem;
+	color: var(--text-3);
+	font-size: var(--fs-xs);
 }
 
 .site-footer__inner {
-	max-width: 64rem;
+	max-width: 60rem;
 	margin: 0 auto;
-	padding: 1.25rem 1rem 2rem;
-	display: grid;
-	gap: 0.5rem;
-}
-
-.site-footer__links {
-	list-style: none;
-	padding: 0;
+	padding: 1rem 1rem 1.5rem;
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.25rem 1.25rem;
@@ -113,55 +103,59 @@
 	color: inherit;
 }
 
-.site-footer__credit a {
-	margin-inline: 0.2em;
-}
-
-.narrow {
-	max-width: 34rem;
-	margin: 0 auto;
+/* 1カラムの画面（フォーム、記録の詳細など） */
+.page {
 	display: grid;
-	gap: 1.25rem;
+	gap: 1.5rem;
 }
 
-.narrow > * {
+.page > * {
 	min-width: 0;
 }
 
-.narrow--wide {
-	max-width: 44rem;
+.page--narrow {
+	max-width: 30rem;
+	margin: 0 auto;
 }
 
-.page-header {
+.page--medium {
+	max-width: 40rem;
+	margin: 0 auto;
+}
+
+.page-head {
 	display: flex;
 	flex-wrap: wrap;
-	align-items: flex-end;
+	align-items: center;
 	justify-content: space-between;
 	gap: 0.75rem 1rem;
 }
 
-/* 見出しを包む要素（flex の子）が、折り返せない長い文字の幅まで広がらないようにする */
-.page-header > * {
+.page-head > * {
 	min-width: 0;
 	max-width: 100%;
 }
 
-.page-header__title {
-	font-size: clamp(1.45rem, 4vw, 1.8rem);
+.page-head__lead {
+	margin-top: 0.25rem;
+	color: var(--text-2);
 }
 
-.page-header__lead {
-	margin-top: 0.35rem;
-	color: var(--ink-soft);
+.section {
+	display: grid;
+	gap: 0.9rem;
 }
 
-.breadcrumb {
-	font-size: 0.95rem;
+.section > * {
+	min-width: 0;
 }
 
-.site-alert {
-	width: 100%;
-	max-width: 64rem;
-	margin: 1rem auto 0;
-	padding: 0 1rem;
+.section__title {
+	padding-bottom: 0.4rem;
+	border-bottom: 1px solid var(--line);
+	font-size: var(--fs-md);
+}
+
+.back-link {
+	font-size: var(--fs-sm);
 }

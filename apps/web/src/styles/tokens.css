@@ -1,104 +1,71 @@
 /*
- * 色と寸法の変数。スタイルは CSS ファイルにだけ書く
- * （インラインスタイル属性は CSP の style-src 'self' に違反する）。
- * 外部のフォントは読み込まない（CSP が許すのは同一オリジンだけ）。端末の明朝体・ゴシック体を使う。
+ * デザインの決まり（色・文字・形）。スタイルは CSS ファイルにだけ書く
+ * （インラインスタイル属性は CSP の style-src 'self' に違反する）。外部のフォントは読み込まない。
+ *
+ * 色: 中立の背景 + 文字の濃淡3段階 + アクセント1色 + 危険色1色。面の色分けはせず、余白と細い罫線で区切る。
+ * 文字: UI はゴシック。明朝は本の背の題名とロゴだけ。大きさは5段階。
+ * 形: 角丸は2種類（操作要素用 --radius、本用 --radius-book）。影は使わない。
+ * 本の背の色（--tone-*）は「本という物」の色で、UI の色とは別。決まりは packages/shared/src/spine.ts。
  */
 :root {
 	color-scheme: light dark;
 
-	--font-sans:
+	--font-ui:
 		system-ui, -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI",
 		"Noto Sans JP", "Meiryo", sans-serif;
-	--font-serif:
-		"Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "Source Han Serif JP",
-		"BIZ UDPMincho", serif;
+	--font-book:
+		"Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "BIZ UDPMincho", serif;
 	--font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Menlo", "Consolas", monospace;
 
-	/* 紙とインク */
-	--paper: #f5efe3;
-	--paper-raised: #fcf9f1;
-	--field: #fffdf8;
-	--ink: #2a2420;
-	--ink-soft: #5c5148;
-	--line: #dccfb8;
-	--line-strong: #8f8170;
+	--fs-xs: 0.8125rem;
+	--fs-sm: 0.875rem;
+	--fs-md: 1rem;
+	--fs-lg: 1.25rem;
+	--fs-xl: 1.625rem;
 
-	/* 操作の色 */
-	--accent: #2f5d4e;
-	--accent-hover: #234a3d;
-	--accent-ink: #ffffff;
-	--link: #1f5a48;
-	--focus: #1d6fb8;
-	--danger: #a3322a;
-	--danger-hover: #852720;
-	--danger-ink: #ffffff;
-
-	/* お知らせ */
-	--info-bg: #e9efe6;
-	--info-line: #6f927f;
-	--success-bg: #e3f0df;
-	--success-line: #4f8a4a;
-	--warning-bg: #fbefc9;
-	--warning-line: #b98a1c;
-	--error-bg: #f9e3de;
-	--error-line: #a3322a;
-
-	/* 本棚（木と、棚の奥） */
-	--wood: #8b5e3c;
-	--wood-light: #a9794f;
-	--wood-dark: #5d3c24;
-	--shelf-back: #3a2a1e;
-	--shelf-ink: #f6edd9;
-	--plate-ink: #fbf3e0;
-
-	/* 本の高さ。場所ごとに上書きする（棚、カード、詳細） */
-	--book-h: 164px;
-	--board: 14px;
+	--bg: #ffffff;
+	--fill: #f5f5f4;
+	--text: #1b1b1a;
+	--text-2: #5c5c59;
+	--text-3: #6e6e6b;
+	--line: #e4e4e1;
+	--line-strong: #8c8c88;
+	--accent: #0f5c4d;
+	--on-accent: #ffffff;
+	--danger: #b3261e;
+	--on-danger: #ffffff;
 
 	--radius: 6px;
-	--shadow: 0 1px 2px rgb(60 40 20 / 0.08), 0 4px 14px rgb(60 40 20 / 0.06);
+	--radius-book: 2px;
+
+	/* 本の寸法。背は全部同じ厚さ・高さ。表紙は決まった枠（2:3）に収める */
+	--spine-w: 2.75rem;
+	--spine-h: 12.5rem;
+	--cover-w: 6rem;
+
+	/* 背の布の色（出版社ごとに6色）と、ISBN の無い本の無地 */
+	--tone-0: #34506b;
+	--tone-1: #6b3a3a;
+	--tone-2: #3d5a45;
+	--tone-3: #5b4a6b;
+	--tone-4: #6b5a36;
+	--tone-5: #2f5a61;
+	--tone-plain: #5f5f5b;
+	--spine-ink: #f5f2ea;
 }
 
 @media (prefers-color-scheme: dark) {
 	:root {
-		--paper: #1b1714;
-		--paper-raised: #26201b;
-		--field: #1f1a16;
-		--ink: #ece3d3;
-		--ink-soft: #b9ac99;
-		--line: #453b30;
-		--line-strong: #8d7f6d;
-
-		--accent: #9fd0bd;
-		--accent-hover: #b7dece;
-		--accent-ink: #10231c;
-		--link: #a6d8c4;
-		--focus: #7fbcf0;
-		--danger: #b5463c;
-		--danger-hover: #c4544a;
-		--danger-ink: #ffffff;
-
-		--info-bg: #222a25;
-		--info-line: #6f927f;
-		--success-bg: #1f2b1e;
-		--success-line: #6aa564;
-		--warning-bg: #332a12;
-		--warning-line: #c79a2e;
-		--error-bg: #36201c;
-		--error-line: #d9736a;
-
-		--wood: #6c482e;
-		--wood-light: #83593a;
-		--wood-dark: #3b2718;
-		--shelf-back: #110d0a;
-
-		--shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 14px rgb(0 0 0 / 0.3);
-	}
-}
-
-@media (max-width: 30rem) {
-	:root {
-		--book-h: 132px;
-		--board: 12px;
+		--bg: #121211;
+		--fill: #1d1d1b;
+		--text: #eeeeec;
+		--text-2: #b3b3ae;
+		--text-3: #92928d;
+		--line: #2e2e2b;
+		--line-strong: #74746f;
+		--accent: #74d1b8;
+		--on-accent: #08201a;
+		--danger: #ff8f85;
+		--on-danger: #2b0a07;
 	}
 }

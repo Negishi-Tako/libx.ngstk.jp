@@ -1,27 +1,39 @@
 /*
  * 埋め込み（/embed/users/{username}）用のスタイル。HTML は apps/api/src/public/embed.tsx。
  * 埋め込み HTML は JavaScript を含まず、CSP は style-src 'self' なので、スタイルはこのファイルだけ。
+ *
+ * 見た目の決まりは、アプリの画面（apps/web/src/styles/tokens.css、books.css）と同じ:
+ *   色は 中立の背景 + 文字の濃淡 + アクセント1色。本の背は 厚さ・高さとも全部同じで、
+ *   色は出版社ごと（packages/shared/src/spine.ts の spineTone）、ISBN の無い本は無地。
+ *   読み終えた本（shelf）は背を棚に並べ、読んでいる本（reading）は表紙を見せて並べる。
+ *
  * 寸法は packages/shared/src/embed.ts の EMBED_LAYOUT と対応している（変えるときは両方）:
- *   ヘッダ + フッター + 余白 = 112px / shelf の1行 = 188px（4列）/ reading の1行 = 84px
+ *   ヘッダ + フッター + 余白 = 112px / shelf の1段 = 216px（幅 480px で 9冊）/ reading の1行 = 84px
  */
 :root {
 	--bg: #ffffff;
-	--fg: #1f2328;
-	--muted: #59636e;
-	--line: #d1d9e0;
-	--spine: #2f4b6e;
-	--spine-fg: #ffffff;
-	--link: #0b57d0;
+	--fill: #f5f5f4;
+	--text: #1b1b1a;
+	--text-2: #5c5c59;
+	--line: #e4e4e1;
+	--accent: #0f5c4d;
+	--tone-0: #34506b;
+	--tone-1: #6b3a3a;
+	--tone-2: #3d5a45;
+	--tone-3: #5b4a6b;
+	--tone-4: #6b5a36;
+	--tone-5: #2f5a61;
+	--tone-plain: #5f5f5b;
+	--spine-ink: #f5f2ea;
 }
 
 .theme-dark {
-	--bg: #16181c;
-	--fg: #e6e8eb;
-	--muted: #9aa4af;
-	--line: #30363d;
-	--spine: #8a3b3b;
-	--spine-fg: #ffffff;
-	--link: #8ab4f8;
+	--bg: #121211;
+	--fill: #1d1d1b;
+	--text: #eeeeec;
+	--text-2: #b3b3ae;
+	--line: #2e2e2b;
+	--accent: #74d1b8;
 }
 
 * {
@@ -33,8 +45,10 @@ body {
 	margin: 0;
 	padding: 0;
 	background: var(--bg);
-	color: var(--fg);
-	font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+	color: var(--text);
+	font-family:
+		system-ui, -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI",
+		"Noto Sans JP", "Meiryo", sans-serif;
 	font-size: 14px;
 	line-height: 1.5;
 }
@@ -51,6 +65,7 @@ body {
 .embed-name {
 	margin: 0;
 	font-size: 16px;
+	font-weight: 700;
 	line-height: 24px;
 	white-space: nowrap;
 	overflow: hidden;
@@ -59,7 +74,7 @@ body {
 
 .embed-counts {
 	margin: 0;
-	color: var(--muted);
+	color: var(--text-2);
 	font-size: 12px;
 	line-height: 24px;
 	white-space: nowrap;
@@ -78,116 +93,180 @@ body {
 	height: 72px;
 	display: flex;
 	align-items: center;
-	color: var(--muted);
+	color: var(--text-2);
 }
 
-.embed-authors,
-.embed-date {
-	color: var(--muted);
-	font-size: 12px;
-}
-
-.embed-cover {
-	object-fit: cover;
-	background: var(--line);
-	border-radius: 2px;
-}
-
-/* 書影の無い本: 背表紙のデザイン（題名を縦書きで出す） */
-.embed-spine {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	background: var(--spine);
-	color: var(--spine-fg);
-	padding: 6px 4px;
+/* 読み上げ用の文字（背には全文が入らないので、題名・著者・日付をここに置く） */
+.embed-sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
 	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
 }
 
-.embed-spine-title {
-	writing-mode: vertical-rl;
-	max-height: 100%;
-	overflow: hidden;
-	font-size: 11px;
-	line-height: 1.3;
+/* 本の色（出版社ごと。ISBN の無い本は無地） */
+.embed-spine,
+.embed-cover-plain {
+	--book-bg: var(--tone-plain);
 }
 
-/* shelf: 4列、1行 188px */
+.tone-0 {
+	--book-bg: var(--tone-0);
+}
+.tone-1 {
+	--book-bg: var(--tone-1);
+}
+.tone-2 {
+	--book-bg: var(--tone-2);
+}
+.tone-3 {
+	--book-bg: var(--tone-3);
+}
+.tone-4 {
+	--book-bg: var(--tone-4);
+}
+.tone-5 {
+	--book-bg: var(--tone-5);
+}
+
+/* shelf: 背を棚に並べる。1段 = 背 200px + 棚板 2px + 余白 14px = 216px */
 .embed-shelf .embed-list {
-	display: grid;
-	grid-template-columns: repeat(4, 1fr);
-	gap: 0 8px;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	column-gap: 3px;
+	row-gap: 16px;
+	padding-bottom: 16px;
+	background: repeating-linear-gradient(
+		to bottom,
+		transparent 0,
+		transparent 200px,
+		var(--text-2) 200px,
+		var(--text-2) 202px,
+		transparent 202px,
+		transparent 216px
+	);
 }
 
 .embed-shelf .embed-item {
-	height: 188px;
-	overflow: hidden;
-	text-align: center;
+	height: 200px;
 }
 
-.embed-shelf .embed-cover {
-	display: block;
-	width: 96px;
-	height: 136px;
-	margin: 0 auto 4px;
-}
-
-.embed-shelf .embed-text {
-	display: block;
-}
-
-.embed-shelf .embed-title {
-	display: -webkit-box;
-	-webkit-line-clamp: 2;
-	-webkit-box-orient: vertical;
-	overflow: hidden;
-	font-size: 12px;
-	line-height: 18px;
-}
-
-.embed-shelf .embed-authors,
-.embed-shelf .embed-date {
-	display: none;
-}
-
-/* reading: 1行 84px */
-.embed-reading .embed-item {
-	height: 84px;
-	display: flex;
-	gap: 12px;
-	align-items: center;
-	border-top: 1px solid var(--line);
-	overflow: hidden;
-}
-
-.embed-reading .embed-cover {
-	flex: none;
-	width: 48px;
-	height: 68px;
-}
-
-.embed-reading .embed-text {
-	min-width: 0;
+.embed-spine {
 	display: flex;
 	flex-direction: column;
+	align-items: center;
+	justify-content: space-between;
+	gap: 5px;
+	width: 44px;
+	height: 200px;
+	padding: 10px 0 8px;
+	border-radius: 2px;
+	overflow: hidden;
+	background: var(--book-bg);
+	color: var(--spine-ink);
+	font-family: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", serif;
 }
 
-.embed-reading .embed-title,
-.embed-reading .embed-authors,
-.embed-reading .embed-date {
+.embed-spine-title {
+	max-width: 2.5em;
+	max-height: 8.6em;
+	overflow: hidden;
+	writing-mode: vertical-rl;
+	text-orientation: mixed;
+	text-wrap: balance;
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1.25;
+	letter-spacing: 0.04em;
+}
+
+/* 欧文だけの題名: 横倒しの1行 */
+.embed-spine-latin .embed-spine-title {
+	max-width: 1.25em;
+	max-height: 9.6em;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	letter-spacing: 0.02em;
+}
+
+.embed-spine-author {
+	flex: none;
+	max-height: 6.2em;
+	overflow: hidden;
+	writing-mode: vertical-rl;
+	text-orientation: mixed;
+	font-size: 11px;
+	line-height: 1;
+	white-space: nowrap;
+	opacity: 0.85;
+}
+
+/* reading: 表紙を見せて1冊1行。1行 = 84px。表紙は決まった枠（2:3）に、切り抜かずに収める */
+.embed-reading .embed-item {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	height: 84px;
+	border-bottom: 1px solid var(--line);
+}
+
+.embed-cover {
+	flex: none;
+	display: block;
+	width: 48px;
+	height: 72px;
+	border-radius: 2px;
+	background: var(--fill);
+	object-fit: contain;
+}
+
+.embed-cover-plain {
+	background: var(--book-bg);
+}
+
+.embed-text {
+	display: block;
+	min-width: 0;
+}
+
+.embed-title,
+.embed-authors,
+.embed-date {
+	display: block;
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
 
+.embed-title {
+	font-weight: 700;
+}
+
+.embed-authors,
+.embed-date {
+	color: var(--text-2);
+	font-size: 12px;
+}
+
 .embed-footer {
-	height: 40px;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 12px;
+	height: 40px;
+	color: var(--text-2);
 	font-size: 12px;
-	border-top: 1px solid var(--line);
+	white-space: nowrap;
+	overflow: hidden;
+}
+
+.embed-footer a {
+	color: var(--accent);
 }
 
 .embed-footer-links {
@@ -195,6 +274,6 @@ body {
 	gap: 12px;
 }
 
-.embed-footer a {
-	color: var(--link);
+.embed-footer-links a {
+	color: inherit;
 }

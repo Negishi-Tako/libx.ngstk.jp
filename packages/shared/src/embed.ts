@@ -13,7 +13,7 @@ import { LIMITS, SERVICE_ORIGIN } from "./constants";
  * そこで `?v=<版>` を付けて参照し、内容を変えたら URL が変わるようにする。**embed.css を変えたら、
  * この値も更新する**（一致しないと `npm run test` と `npm run verify:build` が失敗する）。
  */
-export const EMBED_CSS_VERSION = "fdd6d50d46ef";
+export const EMBED_CSS_VERSION = "7cd9e408b301";
 export const EMBED_CSS_PATH = `/assets/embed.css?v=${EMBED_CSS_VERSION}`;
 
 export type EmbedView = "shelf" | "reading";
@@ -23,9 +23,9 @@ export const EMBED_LAYOUT = {
 	width: 480,
 	/** ヘッダ（表示名と件数）とフッター（libx へのリンク）、上下の余白 */
 	chromeHeight: 112,
-	/** shelf: 1行に並べる冊数と、1行の高さ（書影 + 題名） */
-	shelfColumns: 4,
-	shelfRowHeight: 188,
+	/** shelf: 1段に並べる冊数と、1段の高さ（背 200 + 棚板 2 + 余白 14）。背の決まりは spine.ts */
+	shelfColumns: 9,
+	shelfRowHeight: 216,
 	/** reading: 1冊ぶんの行の高さ */
 	readingRowHeight: 84,
 	/** 記録が無いときの本文の高さ */

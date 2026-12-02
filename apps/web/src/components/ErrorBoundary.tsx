@@ -32,7 +32,7 @@ export class ErrorBoundary extends Component<Props, State> {
 	override render() {
 		if (this.state.failedKey === null) return this.props.children;
 		return (
-			<div className="narrow" role="alert">
+			<div className="page page--narrow" role="alert">
 				<PageHeader title="表示できませんでした" />
 				<p>画面の表示中に問題が起きました。ページを読み込み直すか、トップへ戻ってください。</p>
 				<p>

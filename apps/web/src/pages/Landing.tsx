@@ -1,25 +1,33 @@
-import { BookFigure } from "../components/BookFigure";
+import type { ShelfItem } from "../components/Shelf";
+import { Shelf } from "../components/Shelf";
 import { buttonClass } from "../components/ui";
 import { useDocumentTitle } from "../lib/hooks";
 import { Link } from "../router/router";
 
-/** 見本の棚に並べる本（著作権の切れた作品の題名）。書影は使わず、背表紙のデザインで見せる。 */
-const SAMPLE_BOOKS: ReadonlyArray<{ title: string; authors: string[] }> = [
-	{ title: "吾輩は猫である", authors: ["夏目漱石"] },
-	{ title: "銀河鉄道の夜", authors: ["宮沢賢治"] },
-	{ title: "羅生門", authors: ["芥川龍之介"] },
-	{ title: "たけくらべ", authors: ["樋口一葉"] },
-	{ title: "山月記", authors: ["中島敦"] },
-	{ title: "檸檬", authors: ["梶井基次郎"] },
-	{ title: "高野聖", authors: ["泉鏡花"] },
-	{ title: "走れメロス", authors: ["太宰治"] },
-	{ title: "風立ちぬ", authors: ["堀辰雄"] },
-	{ title: "舞姫", authors: ["森鷗外"] },
-	{ title: "五重塔", authors: ["幸田露伴"] },
-	{ title: "夜明け前", authors: ["島崎藤村"] },
-	{ title: "みだれ髪", authors: ["与謝野晶子"] },
-	{ title: "遠野物語", authors: ["柳田國男"] },
+/**
+ * 見本の棚に並べる本（著作権の切れた作品の題名）。
+ * 見本なので ISBN は無い。色は、本物の棚で「出版社ごとに色が決まる」様子が分かるように指定している。
+ */
+const SAMPLE_BOOKS: ReadonlyArray<[title: string, author: string, tone: number]> = [
+	["吾輩は猫である", "夏目漱石", 0],
+	["こころ", "夏目漱石", 0],
+	["銀河鉄道の夜", "宮沢賢治", 2],
+	["羅生門", "芥川龍之介", 1],
+	["山月記", "中島敦", 1],
+	["檸檬", "梶井基次郎", 4],
+	["高野聖", "泉鏡花", 3],
+	["走れメロス", "太宰治", 5],
+	["風立ちぬ", "堀辰雄", 2],
+	["舞姫", "森鷗外", 0],
+	["遠野物語", "柳田國男", 4],
 ];
+
+const SAMPLE_ITEMS: ShelfItem[] = SAMPLE_BOOKS.map(([title, author, tone]) => ({
+	key: title,
+	title,
+	authors: [author],
+	tone,
+}));
 
 export function Landing() {
 	useDocumentTitle("");
@@ -32,8 +40,7 @@ export function Landing() {
 					あなたの図書館になる。
 				</h1>
 				<p className="hero__lead">
-					libx は、読み始めた本・読み終えた本を記録して、本棚として並べる読書記録サービスです。
-					本棚は自分だけで眺めることも、公開して自分のサイトに埋め込むこともできます。
+					読み始めた本と読み終えた本を記録して、本棚に並べる読書記録サービスです。
 				</p>
 				<div className="button-row">
 					<Link className={buttonClass("primary")} to="/signup">
@@ -45,39 +52,22 @@ export function Landing() {
 				</div>
 			</section>
 
-			<div className="bookcase bookcase--sample" aria-hidden="true">
-				<ul className="shelf">
-					{SAMPLE_BOOKS.map((book) => (
-						<li className="shelf__slot" key={book.title}>
-							<span className="shelf__book">
-								<BookFigure title={book.title} authors={book.authors} />
-							</span>
-						</li>
-					))}
-				</ul>
+			<div aria-hidden="true">
+				<Shelf label="見本の棚" items={SAMPLE_ITEMS} />
 			</div>
 
 			<section className="features" aria-label="libx でできること">
 				<div className="feature">
-					<h2 className="feature__title">読んだ本を棚に並べる</h2>
-					<p>
-						題名や ISBN で本を探して、読み始めた日と読み終えた日を記録します。
-						見つからない本は手で入力できます。
-					</p>
+					<h2 className="section__title">本を棚に並べる</h2>
+					<p>題名や ISBN で本を探して記録します。見つからない本は手で入力できます。</p>
 				</div>
 				<div className="feature">
-					<h2 className="feature__title">公開するかは自分で決める</h2>
-					<p>
-						はじめは非公開です。図書館ごと公開することも、1冊だけ非公開にすることもできます。
-						公開した本棚は、自分のサイトに埋め込めます。
-					</p>
+					<h2 className="section__title">公開するかは自分で決める</h2>
+					<p>はじめは非公開です。公開した本棚は、自分のサイトに埋め込めます。</p>
 				</div>
 				<div className="feature">
-					<h2 className="feature__title">パスワードなしで使える</h2>
-					<p>
-						ログインはパスキー（端末の指紋・顔認証や画面ロック）だけ。
-						メールアドレスもパスワードも預かりません。
-					</p>
+					<h2 className="section__title">パスワードなしで使える</h2>
+					<p>ログインはパスキーだけ。メールアドレスもパスワードも預かりません。</p>
 				</div>
 			</section>
 		</div>

@@ -5,13 +5,13 @@ import { useApi } from "../app/services";
 import { useSession } from "../auth/session";
 import { useAction } from "../lib/hooks";
 import { Link, useConfirmLeave, useLocation, useNavigate } from "../router/router";
-import { ExternalIcon } from "./icons";
-import { Button, Notice } from "./ui";
+import { Notice } from "./ui";
 
 function HeaderNav({ onLogoutError }: { onLogoutError: (error: unknown) => void }) {
 	const { state, clear } = useSession();
 	const v1 = useApi();
 	const navigate = useNavigate();
+	const { pathname } = useLocation();
 	const confirmLeave = useConfirmLeave();
 	const logout = useAction(async () => {
 		if (!confirmLeave()) return;
@@ -41,14 +41,23 @@ function HeaderNav({ onLogoutError }: { onLogoutError: (error: unknown) => void 
 						<Link className="site-nav__link" to="/add">
 							本を追加
 						</Link>
-						<Link className="site-nav__link" to="/settings">
+						<Link
+							className="site-nav__link"
+							to="/settings"
+							current={pathname.startsWith("/settings")}
+						>
 							設定
 						</Link>
 					</>
 				) : null}
-				<Button variant="quiet" small pending={logout.pending} onClick={() => void logout.run()}>
+				<button
+					type="button"
+					className="site-nav__link"
+					aria-busy={logout.pending || undefined}
+					onClick={() => void logout.run()}
+				>
 					ログアウト
-				</Button>
+				</button>
 			</nav>
 		);
 	}
@@ -58,8 +67,8 @@ function HeaderNav({ onLogoutError }: { onLogoutError: (error: unknown) => void 
 			<Link className="site-nav__link" to="/login">
 				ログイン
 			</Link>
-			<Link className="site-nav__link site-nav__link--strong" to="/signup">
-				登録する
+			<Link className="site-nav__link" to="/signup">
+				登録
 			</Link>
 		</nav>
 	);
@@ -70,27 +79,18 @@ export function Footer() {
 		<footer className="site-footer">
 			<div className="site-footer__inner">
 				{/* 規約とポリシーは静的 HTML（JavaScript なしで読める）なので、ページごと読み込む */}
-				<ul className="site-footer__links">
-					<li>
-						<a href="/terms">利用規約</a>
-					</li>
-					<li>
-						<a href="/privacy">プライバシーポリシー</a>
-					</li>
-				</ul>
-				<p className="site-footer__credit">
-					書誌情報の検索に
+				<a href="/terms">利用規約</a>
+				<a href="/privacy">プライバシーポリシー</a>
+				<span>
+					書誌情報:{" "}
 					<a href="https://ndlsearch.ndl.go.jp/" target="_blank" rel="noopener noreferrer">
 						国立国会図書館サーチ
-						<ExternalIcon />
 					</a>
-					の API を、書誌情報と書影の取得に
+					、
 					<a href="https://openbd.jp/" target="_blank" rel="noopener noreferrer">
 						openBD
-						<ExternalIcon />
 					</a>
-					を利用しています。
-				</p>
+				</span>
 			</div>
 		</footer>
 	);
@@ -120,7 +120,6 @@ export function Layout({ children }: { children: ReactNode }) {
 			<header className="site-header">
 				<div className="site-header__inner">
 					<Link className="site-logo" to="/" aria-label="libx トップ">
-						<span className="site-logo__mark" aria-hidden="true" />
 						libx
 					</Link>
 					<HeaderNav onLogoutError={setLogoutError} />

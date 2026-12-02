@@ -1,3 +1,4 @@
+import type { RefObject } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export type LoadState<T> =
@@ -100,4 +101,27 @@ export function useDocumentTitle(title: string): void {
 	useEffect(() => {
 		document.title = title === "" ? "libx" : `${title} | libx`;
 	}, [title]);
+}
+
+/**
+ * 行の中の編集欄（「変更」で開き、保存・取りやめで閉じる）。
+ * 閉じたときに、開くのに使ったボタンへフォーカスを戻す（編集欄ごと消えるので、
+ * 戻さないとフォーカスがページから失われる）。
+ */
+export function useInlineEditor(): {
+	editing: boolean;
+	open: () => void;
+	close: () => void;
+	trigger: RefObject<HTMLButtonElement | null>;
+} {
+	const [editing, setEditing] = useState(false);
+	const trigger = useRef<HTMLButtonElement>(null);
+	const wasEditing = useRef(false);
+	useEffect(() => {
+		if (wasEditing.current && !editing) trigger.current?.focus();
+		wasEditing.current = editing;
+	}, [editing]);
+	const open = useCallback(() => setEditing(true), []);
+	const close = useCallback(() => setEditing(false), []);
+	return { editing, open, close, trigger };
 }

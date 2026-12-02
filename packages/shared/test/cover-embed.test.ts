@@ -32,9 +32,12 @@ describe("safeCoverUrl", () => {
 
 describe("埋め込みの寸法と URL", () => {
 	it("view と limit から推奨の高さを出す（limit は 1〜30 に丸める）", () => {
-		expect(recommendedEmbedSize("shelf", 12)).toEqual({ width: 480, height: 112 + 3 * 188 });
-		expect(recommendedEmbedSize("shelf", 1)).toEqual({ width: 480, height: 112 + 188 });
-		expect(recommendedEmbedSize("shelf", 5)).toEqual({ width: 480, height: 112 + 2 * 188 });
+		expect(recommendedEmbedSize("shelf", 12)).toEqual({ width: 480, height: 112 + 2 * 216 });
+		expect(recommendedEmbedSize("shelf", 1)).toEqual({ width: 480, height: 112 + 216 });
+		expect(recommendedEmbedSize("shelf", 9)).toEqual({ width: 480, height: 112 + 216 });
+		expect(recommendedEmbedSize("shelf", 10)).toEqual({ width: 480, height: 112 + 2 * 216 });
+		expect(recommendedEmbedSize("shelf", 30)).toEqual({ width: 480, height: 112 + 4 * 216 });
+		expect(recommendedEmbedSize("shelf", 5)).toEqual({ width: 480, height: 112 + 216 });
 		expect(recommendedEmbedSize("reading", 3)).toEqual({ width: 480, height: 112 + 3 * 84 });
 		expect(recommendedEmbedSize("shelf", 999)).toEqual(recommendedEmbedSize("shelf", 30));
 		expect(recommendedEmbedSize("shelf", 0)).toEqual(recommendedEmbedSize("shelf", 12));
