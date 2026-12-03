@@ -170,6 +170,7 @@ await check("存在しない /assets/* が HTML を返さない", async () => {
 		: undefined;
 });
 
+const edgeInjected = new Set<string>();
 for (const [path, heading] of [
 	["/terms", "利用規約"],
 	["/privacy", "プライバシーポリシー"],
@@ -181,8 +182,21 @@ for (const [path, heading] of [
 		if (!html.includes(heading)) return "内容が違います";
 		// 手元（localhost）での予行では、プレースホルダが残っていてよい
 		if (!isLocal && /\{\{[A-Z_]+\}\}/.test(html)) return "未置換のプレースホルダがあります";
-		return /<script/i.test(html) ? "script があります" : undefined;
+		// Cloudflare のエッジが HTML に差し込むボット検出のスクリプト（JavaScript Detections。
+		// /cdn-cgi/challenge-platform/ を読み込むインラインの script）は、アプリの出力ではないので除く。
+		// アプリの CSP（script-src 'self'）がインラインの実行を止めるので、ブラウザでは動かない。
+		// それ以外の script は、これまでどおり失敗にする
+		const own = html.replace(/<script\b[^>]*>([\s\S]*?)<\/script>/gi, (element, body: string) =>
+			body.includes("/cdn-cgi/challenge-platform/") ? "" : element,
+		);
+		if (own !== html) edgeInjected.add(path);
+		return /<script/i.test(own) ? "script があります" : undefined;
 	});
+}
+if (edgeInjected.size > 0) {
+	console.log(
+		`  note  ${[...edgeInjected].join("、")} に、Cloudflare のエッジがボット検出のスクリプトを差し込んでいる（検査からは除外）`,
+	);
 }
 
 await check(
