@@ -24,7 +24,7 @@
 		"fast-xml-parser": "5.12.1"
 	},
 	"devDependencies": {
-		"@cloudflare/vitest-plugin": "1.10.1",
+		"@cloudflare/vitest-plugin": "1.10.3",
 		"drizzle-kit": "0.31.11",
 		"wrangler": "4.169.1"
 	}
