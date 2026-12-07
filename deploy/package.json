@@ -4,7 +4,7 @@
 	"private": true,
 	"description": "デプロイジョブ専用。wrangler だけを完全一致で固定する（quality.md 6.1）。",
 	"devDependencies": {
-		"wrangler": "4.169.1"
+		"wrangler": "4.171.0"
 	},
 	"overrides": {
 		"ws": "8.23.1"
