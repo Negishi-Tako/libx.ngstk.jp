@@ -37,9 +37,9 @@
 		"zod": "4.6.7"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.6.9",
-		"@types/node": "26.6.11",
-		"lefthook": "2.2.4",
+		"@biomejs/biome": "2.6.10",
+		"@types/node": "26.6.12",
+		"lefthook": "2.3.2",
 		"tsx": "4.23.15",
 		"typescript": "7.0.2",
 		"vitest": "5.1.2"
