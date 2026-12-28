@@ -17,7 +17,7 @@
 		"db:migrate:local": "wrangler d1 migrations apply DB --local --env local"
 	},
 	"dependencies": {
-		"@hono/zod-validator": "0.9.1",
+		"@hono/zod-validator": "0.9.2",
 		"@libx/shared": "0.0.0",
 		"@simplewebauthn/server": "14.1.0",
 		"drizzle-orm": "0.45.4",
