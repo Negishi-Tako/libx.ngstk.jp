@@ -21,7 +21,7 @@
 		"@libx/shared": "0.0.0",
 		"@simplewebauthn/server": "14.1.0",
 		"drizzle-orm": "0.45.4",
-		"fast-xml-parser": "5.12.1"
+		"fast-xml-parser": "5.12.2"
 	},
 	"devDependencies": {
 		"@cloudflare/vitest-plugin": "1.10.1",
